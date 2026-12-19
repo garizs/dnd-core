@@ -1,0 +1,29 @@
+{
+  "name": "@garizs/dnd-core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared D&D 5e (2014) rules for dnd-sheet and dnd-vtt",
+  "repository": "github:garizs/dnd-core",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "zod": "^4.6.7"
+  }
+}
