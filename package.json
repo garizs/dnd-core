@@ -16,8 +16,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test test/*.test.js",
-    "prepack": "npm run build"
+    "test": "npm run build && node --test test/*.test.js"
   },
   "devDependencies": {
     "typescript": "7.0.2",
