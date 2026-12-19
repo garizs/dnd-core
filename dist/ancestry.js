@@ -16,3 +16,12 @@ export function revelationChoice(c, options) {
     const picks = c.choices[REVELATION];
     return picks?.length === 1 && options?.includes(picks[0]) ? picks[0] : undefined;
 }
+const formKeys = new Set(["trait:" + WINGS, "trait:mpmm-radiant-consumption", "trait:mpmm-necrotic-shroud"]);
+export function raceSize(c, race) {
+    return race?.id === AASIMAR && c.choices[AASIMAR]?.[0] === "small" ? "Маленький" : race?.size;
+}
+export function revelationAction(card) {
+    if (!formKeys.has(card.key))
+        return;
+    return card.cost ? "start" : card.on ? "damage" : "end";
+}

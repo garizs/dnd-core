@@ -22,3 +22,27 @@ export function spellSlots(max, used, pact, minimum = 1) {
         result.push({ source: "pact", level: pact.level, left: slotRemaining(pact, minimum) });
     return result;
 }
+// PHB 2014 pp. 115, 201–202. The host resolves eligibility and owns live
+// counters. Never charge a different source if the selected one is stale.
+export const ordinarySource = /^spellcasting:([1-9])$/;
+export function spellPayment(spell, ritual, source, pay) {
+    if (ritual || spell.resourceId || !spell.level) {
+        if (source !== null)
+            return "invalid";
+        if (ritual || !spell.resourceId)
+            return spell.level;
+        return pay.resource(spell.resourceId, false) ? spell.fixedSlot ?? spell.level : "access";
+    }
+    if (!source)
+        return "invalid";
+    if (source === "pact")
+        return pay.slot(spell.level, source);
+    const ordinary = ordinarySource.exec(source);
+    if (ordinary)
+        return pay.slot(spell.level, Number(ordinary[1]));
+    if (source === "mastery")
+        return spell.feature === "mastery" ? spell.level : "access";
+    if (source !== "signature-spell:" + spell.id || spell.feature !== "signature")
+        return "access";
+    return pay.resource(source, true) ? spell.level : "access";
+}

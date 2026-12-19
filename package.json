@@ -1,6 +1,6 @@
 {
   "name": "@garizs/dnd-core",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Shared D&D 5e (2014) rules for dnd-sheet and dnd-vtt",
   "repository": "github:garizs/dnd-core",

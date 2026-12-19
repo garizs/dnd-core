@@ -1,3 +1,5 @@
+import { requiresManual } from "./manualActs.js";
+import { spendResource } from "./resources.js";
 export function nextAttack(state, perAction, kind) {
     if (state.attacking && (state.attacks ?? 0) < perAction)
         return { from: "continue", attacks: (state.attacks ?? 0) + 1 };
@@ -5,4 +7,74 @@ export function nextAttack(state, perAction, kind) {
     if (pool && pool.left > 0 && (!pool.kind || pool.kind === kind))
         return { from: "pool", left: pool.left - 1 };
     return { from: "start", attacks: 1 };
+}
+export function economyUse(state, cost) {
+    if (cost !== "action" && cost !== "bonus" && cost !== "reaction")
+        return "free";
+    if (state.outsideTurn && cost !== "reaction")
+        return "outside";
+    if (!state[cost])
+        return "available";
+    if (cost === "action" && (state.extraActions ?? 0) > 0)
+        return "extra";
+    return "spent";
+}
+// PHB 2014 pp. 72, 78. Older profiles lacked keys and Flurry grants.
+export function abilityRules(card) {
+    const key = card.key ?? card.id.replace(/#\d+$/, "");
+    const flurry = key === "flurry-of-blows";
+    const grants = card.grants ?? card.attacks ?? (flurry ? 2 : 0);
+    return { key, grants, perTurn: card.addsAction ? 1 : card.perTurn ?? null };
+}
+// PHB 2014 pp. 48, 72, 78, 96. A plan is inert until the host has
+// validated the cost. Offline once-per-turn reminders can be overridden.
+export function planAbility(card, state, perAction, reminders = false) {
+    const { key, grants, perTurn } = abilityRules(card);
+    const flurry = key === "flurry-of-blows";
+    const used = state.once?.[key] ?? 0;
+    if (requiresManual(card.id))
+        return "manual";
+    if (flurry && (state.turn !== "own" || !state.attacking || state.attacks !== perAction))
+        return "attack";
+    if ((grants || card.addsAction) && state.turn !== "own")
+        return "turn";
+    if (grants && state.pool?.left)
+        return "pool";
+    if (key === "rage" && state.raging)
+        return "rage";
+    if (!reminders && perTurn && state.turn !== "inactive" && used >= perTurn)
+        return "limit";
+    return {
+        key,
+        rage: key === "rage",
+        once: perTurn && state.turn !== "inactive" ? { ...state.once, [key]: used + 1 } : undefined,
+        pool: grants ? { left: grants, ...(flurry ? { kind: "unarmed" } : {}) } : undefined,
+        extraActions: card.addsAction ? (state.extraActions ?? 0) + 1 : undefined,
+    };
+}
+export const slotId = (s) => s.source === "pact" ? "pact" : s.level;
+export function slotRequestError(key, selected) {
+    if (key === "divine-smite" && selected === undefined)
+        return "invalid";
+    if (key === "eldritch-smite" && selected !== "pact")
+        return "access";
+}
+export function abilitySlot(slots, key, minimum, selected) {
+    if (key === "divine-smite" && selected === undefined)
+        return;
+    return slots.find(s => s.left > 0 && s.level >= minimum && (selected === undefined || slotId(s) === selected)
+        && (key !== "eldritch-smite" || s.source === "pact"));
+}
+export function canPayResources(c, cards) {
+    const reserved = new Map();
+    for (const { cost } of cards) {
+        if (!cost || !("res" in cost) || cost.unlimited)
+            continue;
+        const used = reserved.get(cost.res) ?? c.used[cost.res] ?? 0;
+        const next = spendResource({ ...cost, used }, cost.n);
+        if (next === undefined)
+            return false;
+        reserved.set(cost.res, next);
+    }
+    return true;
 }
