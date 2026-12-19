@@ -168,3 +168,11 @@ export declare function evalExpr(e: Expr, vars: Record<string, number>): number;
 export declare function checkExpr(e: Expr): string | null;
 /** Die that changes with class level: {"3":"d8","10":"d10"} -> "d10" at 12 */
 export declare function dieAt(die: string | Record<string, string> | undefined, clevel: number): string | undefined;
+/** Keep each original index: persisted choices are keyed by owner and index. */
+export declare function activeEffects(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>): <K extends Effect["k"]>(kind: K) => {
+    o: EffectOwner;
+    e: Extract<Effect, {
+        k: K;
+    }>;
+    i: number;
+}[];

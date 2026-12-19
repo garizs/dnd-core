@@ -1,0 +1,18 @@
+import { ABILITIES } from "./catalog.js";
+// Mordenkainen Presents: Monsters of the Multiverse, pp. 5–7. Keep Volo's
+// three subraces and their save keys independent of Celestial Revelation.
+export const AASIMAR = "aasimar-mpmm";
+export const REVELATION = "mpmm-celestial-revelation";
+export const WINGS = "mpmm-radiant-soul";
+// Two ordered picks give +2/+1. Three distinct picks give +1 each.
+export function aasimarBonuses(c) {
+    const picks = c.raceBonusChoice;
+    if (c.raceId !== AASIMAR || (picks.length !== 2 && picks.length !== 3) ||
+        new Set(picks).size !== picks.length || picks.some(a => !ABILITIES.includes(a)))
+        return {};
+    return Object.fromEntries(picks.map((a, i) => [a, picks.length === 2 && i === 0 ? 2 : 1]));
+}
+export function revelationChoice(c, options) {
+    const picks = c.choices[REVELATION];
+    return picks?.length === 1 && options?.includes(picks[0]) ? picks[0] : undefined;
+}

@@ -184,3 +184,16 @@ export function dieAt(die: string | Record<string, string> | undefined, clevel: 
   const keys = Object.keys(die).map(Number).filter((k) => k <= clevel).sort((a, b) => b - a);
   return keys.length ? die[String(keys[0])] : undefined;
 }
+
+/** Keep each original index: persisted choices are keyed by owner and index. */
+export function activeEffects(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>) {
+  const groups = new Map<Effect["k"], { o: EffectOwner; e: Effect; i: number }[]>();
+  for (const o of owners) o.effects.forEach((e, i) => {
+    if (e.when && !toggles[e.when]) return;
+    const rows = groups.get(e.k) ?? [];
+    rows.push({ o, e, i });
+    groups.set(e.k, rows);
+  });
+  return <K extends Effect["k"]>(kind: K) =>
+    (groups.get(kind) ?? []) as { o: EffectOwner; e: Extract<Effect, { k: K }>; i: number }[];
+}

@@ -130,3 +130,16 @@ export function dieAt(die, clevel) {
     const keys = Object.keys(die).map(Number).filter((k) => k <= clevel).sort((a, b) => b - a);
     return keys.length ? die[String(keys[0])] : undefined;
 }
+/** Keep each original index: persisted choices are keyed by owner and index. */
+export function activeEffects(owners, toggles) {
+    const groups = new Map();
+    for (const o of owners)
+        o.effects.forEach((e, i) => {
+            if (e.when && !toggles[e.when])
+                return;
+            const rows = groups.get(e.k) ?? [];
+            rows.push({ o, e, i });
+            groups.set(e.k, rows);
+        });
+    return (kind) => (groups.get(kind) ?? []);
+}
