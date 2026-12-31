@@ -1,4 +1,32 @@
 export const usesResourceId = (ownerKey, i) => `act:${ownerKey}${i ? `#${i}` : ""}`;
+/** PHB RU, с. 101. Созданные ячейки обычные, до долгого отдыха. */
+export const createSlotCost = [0, 2, 3, 5, 6, 7];
+export const flexiblePool = "sorcery-points";
+/** Знак change показывает выигрыш в единицах. Лишние единицы в запас не переходят. */
+export function flexibleCasting(hero, levels, limit) {
+    const points = hero.resources.find(r => r.id === flexiblePool);
+    if (!points || points.unlimited || !points.max)
+        return;
+    const list = [];
+    const offer = (kind, level, change) => {
+        if (!change)
+            return;
+        const used = adjustUsed(points, -change);
+        if (used !== undefined)
+            list.push({ kind, id: kind + ":" + level, level, change, used });
+    };
+    createSlotCost.forEach((cost, level) => {
+        if ((levels.find(l => l.level === level)?.max ?? 0) < limit)
+            offer("create", level, -cost);
+    });
+    for (const slot of levels)
+        if (slot.current)
+            offer("take", slot.level, Math.min(slot.level, points.used));
+    const { pact } = hero;
+    if (pact && pact.used < pact.max)
+        offer("pact", pact.level, Math.min(pact.level, points.used));
+    return list;
+}
 /** Signed changes are reserved for manual adjustments. No partial payment. */
 export function adjustUsed(counter, delta) {
     const { max, used } = counter;
@@ -37,6 +65,8 @@ export function carrySpent(previous, incoming) {
 // PHB 2014 pp. 78, 106–107, 186, 198, 291. A long rest also restores
 // short-rest counters. The host supplies the preferred Hit Die order.
 export const recoversOn = (resource, kind) => resource.reset === "short" || kind === "long";
+/** PHB RU, с. 186. Один предел на все размеры Костей Хитов героя. */
+export const hitDiceRecoveryLimit = (level) => Math.max(1, Math.floor(level / 2));
 export function afterRest(state, limits, kind) {
     const used = { ...state.used };
     for (const r of limits.resources)
@@ -46,7 +76,7 @@ export function afterRest(state, limits, kind) {
     const slotsUsed = state.slotsUsed.slice();
     let exhaustion = state.exhaustion;
     if (kind === "long") {
-        let regain = Math.max(1, Math.floor(limits.level / 2));
+        let regain = hitDiceRecoveryLimit(limits.level);
         for (const { die } of limits.hitDice) {
             const spent = hitDiceUsed[die] ?? 0;
             const back = Math.min(regain, spent);

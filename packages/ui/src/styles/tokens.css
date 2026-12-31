@@ -1,0 +1,128 @@
+/* Every colour and size has a name here. Screens do not write their own colours.
+   The build makes two copies: on :root for a page that belongs to the library, and on
+   [data-ui] for a page with other styles, where its own variables must stay as they are.
+   Keep each block under a selector that starts with :root. */
+:root {
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --surface-2: #ebe6dc;
+  --text: #1f1d1a;
+  --text-2: #5f5a52;
+  --text-3: #6e685e;
+  --border: #d9d2c4;
+  --accent: #8a2be2;
+  --accent-bg: #efe4fb;
+  --accent-text: #5b1a99;
+  --good: #2f7d32;
+  --good-bg: #e3f2e1;
+  --bad: #b3261e;
+  --bad-bg: #fbe5e3;
+  --warn: #8a5a00;
+  --warn-bg: #fdf0d2;
+  --radius: 10px;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  color-scheme: light;
+  --eco-action: #2f8f3a; --eco-bonus: #d07a12; --eco-reaction: #8a2be2; --eco-none: #6f6a78;
+  --mobile-canvas: #10161e;
+  --mobile-bar: #161e2a;
+  --mobile-surface: #19222f;
+  --mobile-dialog: #181f28;
+  --mobile-line: #344253;
+  --mobile-ink: #f4f1e9;
+  --mobile-secondary: #aabbd0;
+  --mobile-gold: #efcf97;
+  --mobile-cta: #ebcb91;
+  --mobile-on-cta: #241c12;
+  --mobile-action: #74dbab;
+  --mobile-bonus: #f6b967;
+  --mobile-reaction: #bd9bf4;
+  --mobile-ki: #62ddcd;
+  --mobile-slot: #9bccff;
+  --mobile-font-title: Lora, Georgia, serif;
+  --mobile-font-body: Inter, system-ui, sans-serif;
+  --mobile-inset: 13px;
+  --mobile-row-gap: 11px;
+  --mobile-gap: 8px;
+  --mobile-radius: 14px;
+  --mobile-dialog-radius: 18px;
+  --mobile-button-radius: 10px;
+  --mobile-column: 480px;
+  --mobile-dialog-width: min(414px, 100vw - 24px);
+  --mobile-dialog-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --mobile-main-action: 46px;
+  --mobile-target: 44px;
+  --mobile-hold: 460ms;
+  --mobile-drag-cancel: 10px;
+  --mobile-roll: 700ms;
+  --mobile-die-delay: 45ms;
+  --mobile-header-min: 66px;
+  --mobile-tabs-min: 60px;
+  --mobile-row-min: 64px;
+  --mobile-row-art: 42px;
+  --mobile-portrait-art: 72px;
+  --mobile-price-art: 17px;
+  --mobile-heading: 1.3125rem;
+  --mobile-name: 1.0625rem;
+  --mobile-body: 0.9375rem;
+  --mobile-caption: 0.8125rem;
+  --mobile-title-ink: #fff0d4;
+  --mobile-positive: #91dfbe;
+  --mobile-on-positive: #1b312c;
+  --mobile-focus: #9ccbff;
+  --mobile-item-bed: #101721;
+  --mobile-item-header: #342836;
+  --mobile-item-outline: #47536a;
+  --mobile-effects: #182333;
+  --mobile-gold-selection: #342f26;
+  --mobile-slot-filled: #9acaff;
+  --mobile-slot-empty: #121b29;
+  --mobile-damage-fire: #ffb477;
+  --mobile-damage-psychic: #f1ade2;
+  --mobile-damage-cold: #9bdeff;
+
+  /* Danger: a hit to come, low health, an enemy action. */
+  --ui-danger: #ff6f61; --ui-danger-ink: #ff9d8a; --ui-danger-text: #ffa799; --ui-danger-bg: #3a2120; --ui-danger-deep: #2a1210;
+  /* Health. Temporary points never look like ordinary ones. */
+  --ui-hp: var(--mobile-action); --ui-hp-low: #f0a35e; --ui-hp-lost: #4b2329; --ui-hp-track: #0a0f15;
+  --ui-temp: var(--mobile-slot); --ui-temp-bg: #14263a;
+  /* Sides. A shape always repeats the meaning of the colour. */
+  --ui-side-party: #6be7ed; --ui-side-enemy: #ff8265; --ui-side-neutral: #f5eedc;
+  /* Panels over the map. */
+  --ui-panel: #121a25; --ui-panel-deep: #0c1219; --ui-panel-low: #0f1620; --ui-panel-glass: #111924ee;
+  --ui-edge: #3a4759; --ui-edge-soft: #2c3849; --ui-frame: #7d6a48; --ui-picked: #3b3322; --ui-off: #5b6879; --ui-shade: #080d13;
+  /* The map and what lies on it. */
+  --ui-map-void: #05080c; --ui-map-fog: #0a0f16b0; --ui-map-wall: #f2dfb6; --ui-map-door: #d98b45; --ui-map-bush: #a8d977;
+  --ui-map-move: #7fc4e8; --ui-map-reach: #62ddcd; --ui-map-jump: #b99cff; --ui-map-aura: #ffe392; --ui-map-area: #ffa079;
+  --ui-map-risk: #ffb4a3; --ui-map-route: var(--mobile-gold);
+  /* Buttons of a fight. */
+  --ui-act: #223042; --ui-act-deep: #0f161f; --ui-key: #18212c; --ui-gone: #4a5565; --ui-muted: #66758a;
+  --ui-turn: #16324a; --ui-turn-edge: #5fa9d6; --ui-turn-ink: #d8ecff; --ui-cta-light: #fbe3b3; --ui-cta-deep: #c79a55;
+  --ui-study: #1d5a50; --ui-study-deep: #0d2a2a; --ui-fallen: #5a0d0dcc;
+  /* The shared screen is read from a sofa: sizes for 1920 x 1080, everything else is a share of them. */
+  --ui-tv-text: 34px; --ui-tv-small: 32px; --ui-tv-title: 68px; --ui-tv-banner: 92px; --ui-tv-panel: #0c1219f0; --ui-tv-safe: 46px;
+}
+:root[data-theme="dark"] {
+  --bg: #16151a; --surface: #211f27; --surface-2: #2b2833; --text: #ece8f2; --text-2: #b1abbd; --text-3: #a39bad;
+  --border: #3a3644; --accent: #b98cf0; --accent-bg: #33264a; --accent-text: #d9c2fa; --good: #7bc77f; --good-bg: #1f3322;
+  --bad: #f08a80; --bad-bg: #3e1f1d; --warn: #f1c35c; --warn-bg: #3a2f14; --shadow: 0 6px 24px rgba(0,0,0,.6); color-scheme: dark;
+  --eco-action: #6fcf76; --eco-bonus: #f0a640; --eco-reaction: #b98cf0; --eco-none: #a39cae;
+}
+:root[data-theme="dark"]:not([data-tinted]) {
+  --bg:var(--mobile-canvas); --surface:var(--mobile-surface); --surface-2:#232f40;
+  --text:var(--mobile-ink); --text-2:#bfcbda; --text-3:var(--mobile-secondary);
+  --border:var(--mobile-line); --accent:var(--mobile-gold); --accent-text:var(--mobile-title-ink); --accent-bg:var(--mobile-gold-selection);
+  --good:var(--mobile-positive); --good-bg:#1b372e; --bad:#ffa799; --bad-bg:#3f2423;
+  --warn:#ffcf8b; --warn-bg:#372d20;
+}
+:root[data-theme="light"] {
+  --bg:#f3efe7; --surface:#fffcf7; --surface-2:#efe9dc; --text:#241f19; --text-2:#534c44; --text-3:#65594c;
+  --border:#cfc4ae; --accent:#744508; --accent-text:#603b0c; --accent-bg:#f4e4c6;
+  --mobile-canvas:var(--bg); --mobile-surface:var(--surface); --mobile-ink:var(--text); --mobile-secondary:var(--text-3);
+  --mobile-line:var(--border); --mobile-dialog:#fffcf8; --mobile-bar:#f7f3eb;
+  --mobile-action:#126448; --mobile-bonus:#894904; --mobile-reaction:#664095;
+  --mobile-ki:#006c64; --mobile-slot:#255693; --mobile-cta:#774805; --mobile-on-cta:#fff;
+  --mobile-gold:var(--accent); --mobile-title-ink:#422b0d; --mobile-gold-selection:var(--accent-bg);
+  --mobile-positive:var(--good); --mobile-focus:#155592; --mobile-effects:#eee8dd;
+  --mobile-on-positive:#fff; --mobile-item-header:var(--mobile-dialog);
+  --mobile-slot-filled:#3361a5; --mobile-slot-empty:#fff; --mobile-damage-fire:#903506; --mobile-damage-psychic:#9b3077; --mobile-damage-cold:#06669b;
+}

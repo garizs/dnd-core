@@ -46,8 +46,14 @@ export interface D20Roll {
     crit: boolean;
     fumble: boolean;
 }
-/** Probability that a d20 + bonus meets or beats `target` (natural 20 always hits, natural 1 always misses for attacks). */
-export declare function hitChance(bonus: number, target: number, mode?: RollMode, attack?: boolean): number;
+/** PHB RU pp. 75, 194. A natural 1 always misses. A critical hit is a hit whatever the AC,
+ * at a widened threshold too: the Champion's attack "scores a critical hit" on that face. */
+export declare function attackFace(natural: number, total: number, ac: number, critFrom?: number): {
+    hit: boolean;
+    critical: boolean;
+};
+/** Probability that a d20 + bonus meets or beats `target`. An attack also follows the faces above. */
+export declare function hitChance(bonus: number, target: number, mode?: RollMode, attack?: boolean, critFrom?: number): number;
 export type Face = (sides: number) => number;
 export declare const formulaLimit = 64;
 type Term = {

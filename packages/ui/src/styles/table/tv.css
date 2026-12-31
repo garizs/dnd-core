@@ -1,0 +1,134 @@
+/* The shared screen. Every size is written for 1920 x 1080 and multiplied by --tb-tv. */
+.tb-tv { position:absolute; inset:0; overflow:hidden; background:var(--ui-map-void); color:var(--mobile-ink); color-scheme:dark; user-select:none; -webkit-user-select:none }
+.tb-tv, .tb-tv * { cursor:none }
+.tb-tv-inside, .tb-tv-map, .tb-tv-shade { position:absolute; inset:0; overflow:hidden }
+/* Only behind words: at an empty edge it would hide the figures in the last row. */
+.tb-tv-shade {
+  pointer-events:none; --tb-over:0px; --tb-under:0px;
+  background:linear-gradient(color-mix(in srgb,var(--ui-map-void) 88%,transparent),transparent var(--tb-over)),
+    linear-gradient(0deg,color-mix(in srgb,var(--ui-map-void) 93%,transparent),transparent var(--tb-under));
+}
+.tb-tv-shade[data-top] { --tb-over:calc(210px * var(--tb-tv,1)) }
+.tb-tv-shade[data-bottom] { --tb-under:calc(250px * var(--tb-tv,1)) }
+/* The name of the place: a strip above the map with a line on both sides of the words. Everything else begins under it. */
+.tb-tv-title-strip {
+  position:absolute; top:0; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:calc(28px * var(--tb-tv,1)); box-sizing:border-box; height:calc(var(--tb-tv-strip) * var(--tb-tv,1));
+  padding:calc(12px * var(--tb-tv,1)) calc(var(--ui-tv-safe) * var(--tb-tv,1)) 0; color:var(--mobile-gold);
+}
+.tb-tv-title-strip::before, .tb-tv-title-strip::after { flex:0 1 calc(360px * var(--tb-tv,1)); height:calc(2px * var(--tb-tv,1)); background:linear-gradient(90deg,transparent,var(--mobile-gold)); opacity:.6; content:"" }
+.tb-tv-title-strip::after { rotate:180deg }
+.tb-tv-title-strip h1 {
+  flex:0 0 auto; max-width:100%; margin:0; overflow:hidden; font:700 calc(var(--tb-name,42px) * var(--tb-tv,1))/1.32 var(--mobile-font-title); letter-spacing:.02em; text-overflow:ellipsis; white-space:nowrap; overflow-wrap:normal;
+}
+.tb-tv { --tb-tv-strip:0px }
+.tb-tv[data-titled] { --tb-tv-strip:76px }
+.tb-tv[data-titled] :is(.tb-tv-map, .tb-tv-shade) { top:calc(var(--tb-tv-strip) * var(--tb-tv,1)) }
+.tb-tv[data-titled] .tb-tv-top { top:calc(var(--tb-tv-strip) * var(--tb-tv,1)) }
+.tb-tv[data-titled] .tb-tv-banner { top:calc((var(--tb-tv-strip) + 180px) * var(--tb-tv,1)) }
+/* The row of the queue has its own room above the portraits. */
+.tb-tv-top { position:absolute; top:calc((var(--ui-tv-safe) - 16px) * var(--tb-tv,1)); left:calc(var(--ui-tv-safe) * var(--tb-tv,1)); right:calc(var(--ui-tv-safe) * var(--tb-tv,1)) }
+.tb-tv-bottom {
+  position:absolute; bottom:calc(var(--ui-tv-safe) * var(--tb-tv,1)); left:calc(var(--ui-tv-safe) * var(--tb-tv,1)); right:calc(var(--ui-tv-safe) * var(--tb-tv,1));
+  display:grid; grid-template-columns:minmax(0,1fr);
+}
+.tb-tv-banner {
+  position:absolute; top:calc(220px * var(--tb-tv,1)); left:0; right:0; padding:calc(12px * var(--tb-tv,1)) calc(260px * var(--tb-tv,1));
+  background:linear-gradient(90deg,transparent,var(--ui-tv-panel) 25% 75%,transparent); color:var(--mobile-gold); text-align:center;
+}
+.tb-tv-banner b { display:block; overflow:hidden; font:700 calc(var(--ui-tv-banner) * .7 * var(--tb-tv,1))/1.25 var(--mobile-font-title); text-overflow:ellipsis; white-space:nowrap; overflow-wrap:normal }
+.tb-tv-end {
+  position:absolute; inset:0; display:grid; place-items:center; padding:calc(var(--ui-tv-safe) * var(--tb-tv,1));
+  background:color-mix(in srgb,var(--ui-map-void) 62%,transparent); color:var(--mobile-gold); text-align:center;
+}
+.tb-tv-end b { max-width:100%; font:700 calc(var(--ui-tv-banner) * 1.8 * var(--tb-tv,1))/1.15 var(--mobile-font-title); text-shadow:0 calc(4px * var(--tb-tv,1)) calc(28px * var(--tb-tv,1)) var(--ui-shade); text-wrap:balance; overflow-wrap:normal }
+
+/* A portrait and a drawing take their size in points: here the size follows the screen. */
+.tb-tv-face.tb-face { --tb-size:calc(92px * var(--tb-tv,1)) !important; border-width:calc(5px * var(--tb-tv,1)) }
+.tb-tv-face .tb-face-art.game-art { width:100% !important; height:100% !important }
+.tb-tv-art .game-art { width:calc(84px * var(--tb-tv,1)) !important; height:calc(84px * var(--tb-tv,1)) !important }
+.tb-tv-art { display:grid; flex:none }
+.tb-tv-name {
+  display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0;
+  font:700 calc(var(--ui-tv-title) * var(--tb-tv,1))/1.3 var(--mobile-font-title); text-shadow:0 calc(3px * var(--tb-tv,1)) calc(16px * var(--tb-tv,1)) var(--ui-shade); overflow-wrap:normal;
+}
+
+/* ── Action ── */
+.tb-tv-now { justify-self:center; max-width:100%; color:var(--mobile-ink); color-scheme:dark }
+.tb-tv-action {
+  display:grid; justify-items:center; gap:calc(20px * var(--tb-tv,1)); box-sizing:border-box; max-width:100%; padding:calc(24px * var(--tb-tv,1)) calc(46px * var(--tb-tv,1));
+  border:calc(2px * var(--tb-tv,1)) solid var(--ui-frame); border-radius:calc(34px * var(--tb-tv,1)); background:var(--ui-tv-panel);
+}
+.tb-tv-line { display:flex; align-items:center; justify-content:center; gap:calc(28px * var(--tb-tv,1)); min-width:0; max-width:100% }
+.tb-tv-result { flex-wrap:wrap; gap:calc(16px * var(--tb-tv,1)) calc(48px * var(--tb-tv,1)) }
+.tb-tv-group { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:calc(12px * var(--tb-tv,1)) calc(28px * var(--tb-tv,1)); min-width:0 }
+.tb-tv-title {
+  display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0;
+  font:700 calc(var(--ui-tv-title) * .68 * var(--tb-tv,1))/1.3 var(--mobile-font-title); text-wrap:balance; overflow-wrap:normal;
+}
+.tb-tv-to { flex:none; color:var(--mobile-secondary); font:normal calc(40px * var(--tb-tv,1))/1 var(--mobile-font-body) }
+.tb-tv-targets { display:flex; align-items:center; gap:calc(8px * var(--tb-tv,1)); flex:none; font:700 calc(var(--ui-tv-title) * var(--tb-tv,1))/1 var(--mobile-font-title); white-space:nowrap }
+.tb-tv-targets svg { width:calc(60px * var(--tb-tv,1)); height:calc(60px * var(--tb-tv,1)); color:var(--mobile-secondary) }
+
+.tb-tv-now .dice-row { flex-wrap:nowrap; gap:calc(9px * var(--tb-tv,1)); min-height:0; margin:0 }
+.tb-tv-now .die { width:calc(92px * var(--tb-tv,1)); color:var(--mobile-gold) }
+.tb-tv-now .die svg { display:block; width:calc(92px * var(--tb-tv,1)); height:calc(92px * var(--tb-tv,1)); filter:none }
+.tb-tv-now .die-label { display:none }
+/* In shares of the drawing: 38 of 100 points of a die are 35 points of the screen. */
+.tb-tv-now .die-num { fill:currentColor; font-size:38px !important }
+.tb-tv-now .die-body { fill:color-mix(in srgb,currentColor 16%,var(--ui-panel-deep)); stroke:currentColor }
+.tb-tv-now .die-edge { stroke:currentColor }
+.tb-tv-now .die.dropped { opacity:.5 }
+.tb-tv-now .die.crit .die-body { fill:color-mix(in srgb,currentColor 34%,var(--ui-panel-deep)); stroke:currentColor }
+.tb-tv-now .die.crit .die-num { fill:currentColor }
+.tb-tv-now .die.fumble { color:var(--ui-danger-ink) }
+.tb-tv-now .die.fumble .die-body { fill:var(--ui-danger-bg); stroke:currentColor }
+.tb-tv-now .die.fumble .die-num { fill:currentColor }
+.tb-tv-more { font:700 calc(var(--ui-tv-text) * var(--tb-tv,1))/1.2 var(--mobile-font-body); color:var(--mobile-secondary); white-space:nowrap }
+
+.tb-tv-sum { display:flex; align-items:center; gap:calc(8px * var(--tb-tv,1)); color:var(--mobile-gold); font:700 calc(72px * var(--tb-tv,1))/1 var(--mobile-font-title); white-space:nowrap; overflow-wrap:normal }
+.tb-tv-sum[data-kind="heal"] { color:var(--mobile-positive) }
+.tb-tv-sum[data-kind="temp"] { color:var(--ui-temp) }
+.tb-tv-sum small { color:var(--mobile-secondary); font:600 calc(var(--ui-tv-small) * var(--tb-tv,1))/1 var(--mobile-font-body) }
+.tb-tv-sum .game-art { width:calc(46px * var(--tb-tv,1)) !important; height:calc(46px * var(--tb-tv,1)) !important }
+.tb-tv-sum svg { width:calc(46px * var(--tb-tv,1)); height:calc(46px * var(--tb-tv,1)) }
+.tb-tv-reason { font:600 calc(44px * var(--tb-tv,1))/1.1 var(--mobile-font-title); white-space:nowrap; overflow-wrap:normal }
+.tb-tv-word { display:flex; align-items:center; gap:calc(12px * var(--tb-tv,1)); color:var(--mobile-positive); font:700 calc(46px * var(--tb-tv,1))/1.1 var(--mobile-font-title); white-space:nowrap; overflow-wrap:normal }
+.tb-tv-word i { font:800 calc(40px * var(--tb-tv,1))/1 var(--mobile-font-body) }
+.tb-tv-word svg { width:calc(46px * var(--tb-tv,1)); height:calc(46px * var(--tb-tv,1)) }
+.tb-tv-word:is([data-outcome="miss"],[data-outcome="fail"]) { color:var(--ui-danger-text) }
+.tb-tv-word[data-outcome="crit"] { color:var(--mobile-gold); font-size:calc(58px * var(--tb-tv,1)) }
+.tb-tv-word:is([data-part="waiting"],[data-part="undone"]) { color:var(--mobile-secondary) }
+.tb-tv-action[data-undone] :is(.dice-row,.tb-tv-sum,.tb-tv-more) { opacity:.6; filter:grayscale(1) }
+.tb-tv-action[data-undone] :is(.tb-tv-number,.tb-tv-more) { text-decoration:line-through; text-decoration-thickness:calc(5px * var(--tb-tv,1)) }
+.tb-tv-action[data-undone] .die-num { text-decoration:line-through }
+/* The total, the word and the amount would give the dice away while they are still in the air. Their room is kept. */
+.tb-tv-group[data-rolling] > :is(.tb-tv-sum,.tb-tv-word,.tb-tv-more) { visibility:hidden }
+
+/* ── Turn ── */
+.tb-tv-turn { display:flex; align-items:center; gap:calc(28px * var(--tb-tv,1)); justify-self:start; min-width:0; max-width:100%; color:var(--mobile-ink) }
+.tb-tv-turn .tb-death { flex:none; padding:calc(14px * var(--tb-tv,1)) calc(26px * var(--tb-tv,1)); border-radius:calc(24px * var(--tb-tv,1)); background:var(--ui-tv-panel) }
+
+/* ── Before the fight ── */
+.tb-tv-place { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:calc(26px * var(--tb-tv,1)); color:var(--mobile-ink); text-align:center }
+.tb-tv-place ul {
+  display:grid; grid-template-columns:repeat(var(--tb-heroes,1),minmax(0,calc(var(--tb-cell,300px) * var(--tb-tv,1)))); justify-content:center; gap:calc(24px * var(--tb-tv,1)); width:100%; margin:0; padding:0; list-style:none;
+}
+.tb-tv-place li { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start; gap:calc(8px * var(--tb-tv,1)) }
+.tb-tv-place .tb-face { --tb-size:calc(116px * var(--tb-tv,1)) !important }
+.tb-tv-place li[data-state="place"] .tb-face { border-style:dashed; opacity:.62 }
+.tb-tv-place li[data-state="ready"] .tb-face { box-shadow:0 0 0 calc(6px * var(--tb-tv,1)) var(--mobile-gold) }
+.tb-tv-hero {
+  display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:3; max-width:100%; margin-top:calc(2px * var(--tb-tv,1));
+  font:700 calc(var(--tb-name,38px) * var(--tb-tv,1))/1.28 var(--mobile-font-title); text-overflow:ellipsis; text-shadow:0 calc(2px * var(--tb-tv,1)) calc(10px * var(--tb-tv,1)) var(--ui-shade); overflow-wrap:break-word;
+}
+.tb-tv-place small { color:var(--mobile-secondary); font:500 calc(var(--ui-tv-small) * var(--tb-tv,1))/1.15 var(--mobile-font-body); text-shadow:0 calc(2px * var(--tb-tv,1)) calc(8px * var(--tb-tv,1)) var(--ui-shade); overflow-wrap:normal }
+.tb-tv-initiative { color:var(--mobile-gold); font:700 calc(46px * var(--tb-tv,1))/1 var(--mobile-font-title); white-space:nowrap }
+
+@media (prefers-reduced-motion:no-preference) {
+  .tb-tv-action { animation:tb-tv-up .25s ease-out }
+  .tb-tv-banner, .tb-tv-end { animation:tb-tv-up .4s ease-out }
+  .tb-tv-group:not([data-rolling]) > .tb-tv-sum { animation:tb-tv-up .3s ease-out both }
+  .tb-tv-group:not([data-rolling]) > .tb-tv-word { animation:tb-tv-up .3s .1s ease-out both }
+  .tb-tv-place .tb-face { transition:opacity .4s }
+}
+@keyframes tb-tv-up { from { opacity:0; transform:translateY(calc(24px * var(--tb-tv,1))) } }

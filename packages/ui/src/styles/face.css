@@ -1,0 +1,141 @@
+/* The combat screen: panels, buttons and health. */
+
+/* A portrait. Small signs are shares of its size. */
+.ui-face { position:relative; display:inline-grid; flex:none; width:var(--size,46px); height:var(--size,46px); vertical-align:middle }
+.ui-face-disc {
+  display:grid; place-items:center; width:100%; height:100%; overflow:hidden; border-radius:50%;
+  background:var(--ui-panel); border:max(1.5px,calc(var(--size,46px) * .05)) solid var(--c,var(--ui-edge)); color:var(--c,var(--mobile-ink));
+}
+.ui-face-disc > b { font:700 calc(var(--size,46px) * .44)/1 var(--mobile-font-title) }
+.ui-face-disc > .game-art { border-radius:50% }
+.ui-face-disc > img { display:block; width:100%; height:100%; object-fit:cover }
+.ui-face-side {
+  position:absolute; left:calc(var(--size,46px) * -.03); bottom:calc(var(--size,46px) * -.03); width:calc(var(--size,46px) * .32); height:calc(var(--size,46px) * .32);
+  fill:var(--side); stroke:color-mix(in srgb,var(--side) 30%,var(--ui-panel-deep)); stroke-width:2.2; stroke-linejoin:round; paint-order:stroke;
+}
+.ui-face-side[data-shape=party] { --side:var(--ui-side-party) }
+.ui-face-side[data-shape=enemy] { --side:var(--ui-side-enemy) }
+.ui-face-side[data-shape=neutral] { --side:var(--ui-side-neutral) }
+.ui-face-tag, .ui-face-fate {
+  position:absolute; right:calc(var(--size,46px) * -.06); display:grid; place-items:center;
+  min-width:calc(var(--size,46px) * .36); height:calc(var(--size,46px) * .36); border-radius:calc(var(--size,46px) * .18);
+  background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--ui-edge); color:var(--mobile-ink);
+  font:700 calc(var(--size,46px) * .27)/1 var(--mobile-font-body); white-space:nowrap;
+}
+.ui-face-tag { bottom:calc(var(--size,46px) * -.04); padding-inline:calc(var(--size,46px) * .06) }
+.ui-face-fate { top:calc(var(--size,46px) * -.04) }
+.ui-face[data-fate=down] > .ui-face-disc { border-color:var(--ui-danger) }
+.ui-face[data-fate=down] > .ui-face-fate { color:var(--ui-danger-ink); box-shadow:0 0 0 1px var(--ui-danger) }
+.ui-face[data-fate=stable] > .ui-face-fate { color:var(--mobile-positive); box-shadow:0 0 0 1px var(--mobile-positive) }
+.ui-face[data-fate=dead] > .ui-face-disc { filter:grayscale(1); opacity:.42 }
+
+/* Health: a line and a ring with the same colours. */
+.ui-hp { display:inline-flex; align-items:center; gap:6px; min-width:0; vertical-align:middle; font:700 14px/1 var(--mobile-font-title); color:var(--mobile-ink) }
+.ui-hp > b { white-space:nowrap; font:inherit }
+.ui-hp-line { display:flex; flex:1 1 auto; width:110px; min-width:24px; height:7px; overflow:hidden; border-radius:99px; background:var(--ui-hp-track); box-shadow:0 0 0 1px var(--ui-edge) }
+.ui-hp-line > i { flex:none; height:100%; background:var(--ui-hp) }
+.ui-hp[data-low] .ui-hp-line > i { background:var(--ui-hp-low) }
+.ui-hp .ui-hp-line > .ui-hp-temp { background:var(--ui-temp); box-shadow:inset 1.5px 0 var(--ui-hp-track) }
+.ui-hp .ui-hp-extra, .play-hero .ui-hp-extra { color:var(--ui-temp) }
+.ui-hp[data-size=thin] { gap:4px; font-size:12px }
+.ui-hp[data-size=thin] .ui-hp-line { width:46px; height:4px }
+.ui-hp[data-size=tv] { gap:14px; font-size:var(--ui-tv-text) }
+.ui-hp[data-size=tv] .ui-hp-line { width:260px; height:16px }
+.ui-ring {
+  display:inline-grid; place-items:center; flex:none; width:var(--size,50px); height:var(--size,50px); border-radius:50%; vertical-align:middle;
+  --ink:var(--ui-hp); box-shadow:0 0 0 1px var(--ui-hp-track),0 2px 8px var(--ui-shade);
+  background:conic-gradient(var(--ink) var(--fill,0deg),var(--ui-temp) 0 var(--extra,0deg),var(--ui-hp-lost) 0);
+}
+.ui-ring[data-low] { --ink:var(--ui-hp-low) }
+.ui-ring[data-health=words] { background:var(--ui-edge) }
+.ui-ring > img { display:block; width:84%; height:84%; object-fit:cover; border-radius:50%; box-shadow:0 0 0 1px var(--c,var(--ui-hp-track)) }
+.ui-ring > b { display:grid; place-items:center; width:84%; height:84%; border-radius:50%; background:var(--mobile-canvas); color:var(--c,var(--mobile-ink)); font:700 calc(var(--size,50px) * .42)/1 var(--mobile-font-title) }
+.ui-ring > .game-art { overflow:hidden; border-radius:50%; background:var(--mobile-canvas); box-shadow:0 0 0 1px var(--c,var(--ui-hp-track)) }
+
+.play-hero {
+  position:absolute; left:max(8px,env(safe-area-inset-left)); top:clamp(4px,calc(100dvh - 317px),7px); display:flex; align-items:center; gap:7px;
+  max-width:138px; padding:0; border:0; border-radius:25px; background:none; color:var(--mobile-title-ink); text-align:start;
+}
+.play-hero-hits { display:grid; gap:3px; min-width:0; font:700 21px/1 var(--mobile-font-title); text-shadow:0 1px 4px var(--ui-shade) }
+.play-hero-hits > b { font:inherit; white-space:nowrap }
+.play-hero-hits > b[data-words] { font-size:13px; white-space:normal }
+.play-hero-hits > .ui-hp-extra { font-size:14px }
+.play-hero-mark { display:grid; flex:none; border-radius:50%; background:var(--mobile-canvas); box-shadow:0 0 0 2px color-mix(in srgb,var(--mobile-gold) 67%,transparent) }
+
+/* Units of a supply. */
+.ui-pips { display:inline-flex; align-items:center; gap:2px; line-height:1; --pip:var(--ink,var(--mobile-gold)) }
+.ui-pips > b { font:700 12px/1 var(--mobile-font-title); white-space:nowrap }
+.ui-pips > i { width:7px; height:7px; border-radius:50%; background:var(--pip) }
+.ui-pips > i[data-empty] { background:none; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pip) 60%,var(--ui-edge)) }
+.ui-pips > .slot-square { width:7px; height:7px; border:1px solid var(--mobile-slot); border-radius:2px; background:var(--mobile-slot) }
+.ui-pips > .slot-square[data-empty] { background:none; border-color:color-mix(in srgb,var(--mobile-slot) 60%,var(--ui-edge)) }
+.ui-pips[data-look=drop] { gap:1px }
+.ui-pips > .res-marker svg { display:block; width:7px; height:9px }
+
+/* A round action. The colour of the ring repeats the sign of its price. */
+.ui-act {
+  position:relative; display:grid; place-items:center; flex:none; min-width:0; min-height:0; padding:0; border:0; border-radius:50%;
+  background:none; color:var(--mobile-ink); touch-action:none; --ink:var(--mobile-secondary);
+}
+.ui-act[data-cost=action] { --ink:var(--mobile-action) }
+.ui-act[data-cost=bonus] { --ink:var(--mobile-bonus) }
+.ui-act[data-cost=reaction] { --ink:var(--mobile-reaction) }
+.ui-act-disc {
+  display:grid; place-items:center; width:var(--size,100%); height:var(--size,100%); border-radius:50%; border:2px solid var(--ink,var(--ui-edge));
+  background:radial-gradient(circle at 50% 35%,var(--ui-act),var(--ui-act-deep) 70%); box-shadow:0 2px 8px var(--ui-shade),inset 0 0 0 2px var(--ui-hp-track);
+}
+.ui-act-disc > .game-art { border-radius:50% }
+.ui-act[data-main] > .ui-act-disc { border-width:3px }
+.ui-act-cost {
+  position:absolute; right:-3px; bottom:-3px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%;
+  background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--ink,var(--ui-edge)); color:var(--ink,var(--ui-edge)); font:400 12px/1 system-ui,sans-serif;
+}
+.ui-act-mark, .ui-act-top { position:absolute; z-index:1; background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--mobile-item-outline); white-space:nowrap; border-radius:8px }
+.ui-act-mark { left:-3px; top:-3px; min-width:17px; padding:0 4px; text-align:center; font:700 12px/17px var(--mobile-font-title) }
+.ui-act-top { left:50%; top:-9px; translate:-50% 0; display:flex; align-items:center; gap:4px; min-height:14px; padding:2px 5px }
+.ui-act-top > b { font:700 12px/1 var(--mobile-font-title); color:var(--mobile-gold) }
+.ui-act-top > b[data-spent] { color:var(--ui-muted) }
+.ui-act-mark + .ui-act-top { top:-13px }
+.ui-act-mark:has(+ .ui-act-top) { left:-7px; top:6px }
+.ui-act[data-main] > .ui-act-top { top:-14px }
+.ui-act[data-main] .ui-pips > i { width:9px; height:9px }
+.ui-act[aria-pressed=true] > .ui-act-disc { border-color:var(--mobile-gold); box-shadow:0 0 0 4px color-mix(in srgb,var(--mobile-gold) 32%,transparent),0 0 20px color-mix(in srgb,var(--mobile-gold) 56%,transparent) }
+.ui-act[data-off] > .ui-act-disc { border-color:var(--ui-edge) }
+.ui-act[data-off] > .ui-act-disc > .game-art { filter:grayscale(1); opacity:.34 }
+/* Solid: a line of the screen under it would run through the sign. */
+.ui-act[data-off] > .ui-act-cost { --dim:color-mix(in srgb,var(--ink,var(--ui-edge)) 52%,var(--ui-panel-deep)); color:var(--dim); box-shadow:0 0 0 1px var(--dim) }
+.ui-act[data-holding]::after { inset-inline:25% }
+.ui-act:enabled:active { box-shadow:none }
+.ui-act:enabled:active > .ui-act-disc { transform:scale(1.08) }
+
+/* The turn: what is spent and how far one can go. */
+.ui-eco { display:inline-flex; align-items:center; gap:11px }
+.ui-eco[data-layout=column] { flex-direction:column; gap:4px }
+.ui-eco > .mechanic-economy { font-size:19px }
+.ui-eco > .mechanic-economy[data-spent] { color:var(--ui-gone) }
+.ui-move { display:flex; align-items:center; justify-content:center; gap:8px; min-width:0 }
+.ui-move[data-look=phone] {
+  position:absolute; left:calc(env(safe-area-inset-left,0px) + 112px); right:calc(env(safe-area-inset-right,0px) + 288px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 8px); pointer-events:none;
+}
+/* The meter shares its parent with the arc, so the left hand mirrors both. */
+:where(:has(> .play-arc[data-hand=left])) > .ui-move[data-look=phone] { left:calc(env(safe-area-inset-left,0px) + 288px); right:calc(env(safe-area-inset-right,0px) + 112px) }
+.ui-move-feet { display:flex; align-items:center; justify-content:center; gap:8px; min-width:62px; flex:0 1 220px }
+.ui-move-line { flex:1 1 auto; min-width:24px; height:5px; border-radius:4px; background:var(--ui-hp-track); box-shadow:0 0 0 1px var(--ui-shade) }
+.ui-move-line > i { display:block; height:100%; border-radius:4px; background:var(--ui-map-move) }
+.ui-move-feet > b { min-width:20px; font:700 15px/1.2 var(--mobile-font-title); text-shadow:0 1px 4px var(--ui-shade); white-space:nowrap }
+.ui-move-note { margin-left:2px; font:600 13px/1.2 var(--mobile-font-body); text-shadow:0 1px 4px var(--ui-shade); white-space:nowrap }
+.ui-move[data-look=panel] .ui-move-line { flex:0 0 64px }
+.ui-move-key {
+  display:flex; flex:none; align-items:center; justify-content:center; gap:3px; min-width:44px; min-height:44px; padding:0 9px; border-radius:12px;
+  background:var(--ui-panel); border:1px solid var(--ui-edge); color:var(--ui-map-move); pointer-events:auto;
+}
+.ui-move-key[data-off] { opacity:.5 }
+.ui-move-key > b { font:700 14px/1 var(--mobile-font-title); white-space:nowrap }
+
+@media (prefers-reduced-motion:no-preference) {
+  .ui-hp-line > i, .ui-move-line > i { transition:width .3s }
+  .ui-act-disc { transition:transform .1s,box-shadow .15s }
+  .ui-act[data-shake] { animation:ui-shake .35s }
+}
+@keyframes ui-shake { 20% { transform:translateX(-5px) } 45% { transform:translateX(5px) } 70% { transform:translateX(-3px) } }

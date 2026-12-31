@@ -9,7 +9,7 @@ interface Translated {
     source?: string;
     /** machine-readable rules (book content); absent = text only */
     effects?: Effect[];
-    /** "book:page" where the entry is described */
+    /** "book:page" where the entry is described. The page is the printed one, not the PDF index */
     src?: string | null;
 }
 export interface SpellDamage {
@@ -18,6 +18,8 @@ export interface SpellDamage {
     slot: Record<string, string> | null;
     /** character level -> dice, cantrips */
     char: Record<string, string> | null;
+    /** when and to whom it applies, if not at once to the target. `type: null` = the caster chooses */
+    note?: string;
 }
 export interface Spell extends Translated {
     id: string;
@@ -35,13 +37,18 @@ export interface Spell extends Translated {
     desc: string[];
     higher: string[] | null;
     classes: string[];
+    /** Of these classes, the ones another book has put the spell on the list of (TCE). A catalogue without that book
+     * knows the spell, but not that the class may take it. */
+    added?: string[];
     subclasses: string[];
     attack: "melee" | "ranged" | null;
     dmg: SpellDamage[] | null;
     heal: Record<string, string> | null;
+    /** `dc` only when the book prints a fixed number instead of the caster's own DC */
     save: {
         ability: Ability;
         success: "half" | "none" | "other";
+        dc?: number;
     } | null;
     aoe: {
         type: string;

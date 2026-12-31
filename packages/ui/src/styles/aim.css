@@ -1,0 +1,178 @@
+/* Choosing targets and confirming. */
+
+/* A plate at the bottom. The corner with the big button stays free, the left hand mirrors both. */
+.play-plate {
+  position:absolute; left:max(12px,env(safe-area-inset-left)); right:calc(env(safe-area-inset-right,0px) + 200px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px); width:fit-content; max-width:calc(100% - 212px); margin-inline:auto;
+  background:var(--ui-panel-glass); border:1px solid var(--ui-edge); border-radius:16px; box-shadow:0 4px 18px var(--ui-shade); color:var(--mobile-ink);
+}
+.play-plate[data-hand=left] { left:calc(env(safe-area-inset-left,0px) + 200px); right:max(12px,env(safe-area-inset-right)) }
+.play-plate h2 { font-size:17px }
+.play-plate b { white-space:nowrap }
+/* The drawing already names the type of damage, the word stays for a screen reader. The word of a number says whose it is, so it is seen. */
+.play-plate .mechanic-part-note { width:auto; font-size:12px; white-space:nowrap }
+.play-plate [data-mechanic=damage-type] > .play-type-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.play-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px 13px; min-width:0; font-size:15px }
+.play-line :is(.mechanic-effects[data-mode=row],.mechanic-economy) { font-size:inherit }
+.play-plate .mechanic-price { gap:3px 8px }
+
+/* The name and the numbers stand in one row while there is room: every row less is a row of the map more. */
+.play-aim { display:flex; flex-wrap:wrap; align-items:center; gap:2px 11px; min-height:52px; padding:3px 14px }
+.play-aim > .play-line { display:contents }
+.play-aim > :is(.play-aim-head,.play-picks,.play-aim-note) { flex:1 0 100% }
+.play-aim-way > span { max-width:128px; overflow:hidden; text-overflow:ellipsis; font-size:14px }
+.play-aim-way > b { color:var(--mobile-slot) }
+.play-key {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:44px; min-height:44px; padding:0 9px;
+  border-radius:12px; background:var(--ui-key); border:1px solid var(--ui-edge); color:var(--mobile-ink); white-space:nowrap;
+}
+/* A question is answered in a hurry, so its buttons are larger. */
+[data-part=ask] .play-key { min-height:48px }
+.play-key > small { font-size:12px; color:var(--mobile-secondary) }
+.play-key[data-upcast] { border-color:var(--mobile-slot) }
+.play-key[data-upcast] > svg { color:var(--mobile-slot) }
+[data-roll-mode=advantage] > [data-system-symbol="system:advantage"] { color:var(--mobile-positive) }
+[data-roll-mode=disadvantage] > [data-system-symbol="system:disadvantage"] { color:var(--ui-danger-text) }
+.play-aim-secret { position:relative; display:inline-grid; flex:none }
+.play-aim-secret::after { content:""; position:absolute; inset:calc(50% - 1px) -2px auto; border-top:2px solid var(--ui-danger-text); transform:rotate(-45deg) }
+.play-aim-ask { color:var(--mobile-gold); font-weight:650 }
+.play-aim-note { color:var(--mobile-secondary) }
+.play-aim > p.play-aim-note { margin:0 0 6px }
+.play-aim-warn { display:inline-flex; align-items:center; gap:5px; min-width:0; color:var(--ui-map-risk); font-weight:650 }
+.play-aim-warn > :is(svg,.game-art) { flex:none }
+.play-share-left { display:inline-flex; align-items:center; gap:6px; font-weight:650 }
+.play-share-left > svg { color:var(--mobile-positive) }
+.play-aim-count { display:inline-flex; align-items:center; gap:5px; color:var(--mobile-gold) }
+.play-aim-count > b { color:var(--mobile-ink) }
+.play-aim-count[data-spared] { color:var(--mobile-action) }
+/* The whole title is the way to the card, and the finger gets more than the letters. */
+.play-aim-title { position:relative; display:inline-flex; align-items:center; gap:7px; max-width:100%; min-width:0; min-height:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:start }
+.play-aim-title > svg { flex:none; color:var(--mobile-secondary) }
+.play-aim-title::before { content:""; position:absolute; inset:-13px -10px -10px }
+.play-aim > .play-picks { flex-wrap:wrap; margin-block:2px 6px }
+.play-aim > .play-line ~ .play-picks { margin-block:2px 6px }
+.play-picks[data-part=aim-roll] > .play-pick { max-width:none }
+.play-aim-why { display:grid; align-content:center; gap:2px; margin-inline-start:8px; font-size:14px }
+.play-aim-why > span { display:flex; align-items:center; gap:6px }
+[data-roll-mode] > [data-system-symbol] { flex:none }
+
+/* The title and the kind of the action in one row: the plate stays low and the map open. */
+.play-aim-head { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:6px }
+.play-aim-head > h2 { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.play-switch.seg[data-segmented] { flex:none; margin-inline-start:auto; flex-wrap:nowrap; gap:2px; padding:3px; border:1px solid var(--ui-edge); border-radius:99px; background:var(--ui-panel-deep); overflow:visible }
+.play-switch.seg[data-segmented] > button[data-button] {
+  position:relative; flex:none; min-inline-size:0; min-height:32px; padding:0 14px; border:0; border-radius:99px; background:none; color:var(--mobile-secondary); font-size:14px; font-weight:650; white-space:nowrap;
+}
+.play-switch > button::before { content:""; position:absolute; inset:-7px 0 }
+.play-switch.seg[data-segmented] > button[aria-pressed=true] { background:var(--ui-act); color:var(--mobile-ink); box-shadow:inset 0 0 0 1px var(--ui-off) }
+.play-switch.seg[data-segmented][data-kind=reaction] > button[aria-pressed=true] { background:color-mix(in srgb,var(--mobile-reaction) 26%,var(--ui-panel-deep)); box-shadow:inset 0 0 0 1px var(--mobile-reaction) }
+
+/* The answer of a plate that has no corner button: the GM works with a mouse. */
+.play-go[data-button] { min-height:44px; padding:0 16px; border:1px solid var(--mobile-reaction); border-radius:12px; background:color-mix(in srgb,var(--mobile-reaction) 26%,var(--ui-panel-deep)); color:var(--mobile-ink); font-weight:650 }
+
+.play-picks { display:flex; gap:4px; min-width:0 }
+.play-pick {
+  display:grid; grid-template-rows:26px auto; justify-items:center; align-items:center; flex:none; min-width:64px; max-width:116px; min-height:50px; padding:3px 6px 4px;
+  border:1px solid var(--ui-edge); border-radius:12px; background:var(--ui-key); color:var(--mobile-ink);
+}
+.play-pick-picture { display:flex; align-items:center; justify-content:center; gap:3px }
+.play-pick-picture > small { font-size:14px; font-weight:700 }
+.play-pick-picture > [data-system-symbol="system:advantage"] { color:var(--mobile-positive) }
+.play-pick-picture > [data-system-symbol="system:disadvantage"] { color:var(--ui-danger-text) }
+.play-pick[data-off] { opacity:.5 }
+/* Two words of a choice stand under one another: half of a name tells nothing. */
+.play-pick-word { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; max-width:100%; overflow:hidden; text-align:center; overflow-wrap:anywhere; font-size:12.5px; line-height:1.2 }
+.play-pick[aria-pressed=true] { border-color:var(--mobile-gold); background:var(--ui-picked); color:var(--mobile-gold); box-shadow:inset 0 0 0 1px var(--mobile-gold) }
+
+/* The roll of the sheet without its frame: dice, the bonus and the total. The field says whether it hit. */
+/* It says what has fallen and asks for nothing, so a finger goes through it to the map. */
+.play-roll { padding:8px 14px; pointer-events:none }
+.play-roll button { pointer-events:auto }
+/* In the own turn the pages of actions keep their column. */
+.play-battle[data-mode=turn] > .play-roll { left:calc(max(8px,env(safe-area-inset-left)) + 54px); max-width:calc(100% - 262px) }
+.play-battle[data-mode=turn] > .play-roll[data-hand=left] { left:calc(env(safe-area-inset-left,0px) + 200px); right:calc(max(8px,env(safe-area-inset-right)) + 54px) }
+@media (max-height:361px) {
+  .play-battle[data-mode=turn] > .play-roll { left:calc(max(8px,env(safe-area-inset-left)) + 104px); max-width:calc(100% - 304px) }
+  .play-battle[data-mode=turn] > .play-roll[data-hand=left] { left:calc(env(safe-area-inset-left,0px) + 200px); right:calc(max(8px,env(safe-area-inset-right)) + 104px) }
+}
+.play-roll .result-board { flex-wrap:nowrap; min-height:52px; padding:0; border:0; border-radius:0; background:none }
+.play-roll .result-board.many .dice-row { display:flex; flex:0 1 auto; flex-wrap:wrap; gap:4px; min-width:0 }
+.play-roll .result-board.many :is(.die,.die svg) { width:36px; height:36px }
+.play-roll :is(.result-sum,.result-bonus) { flex:none; white-space:nowrap }
+.play-roll .result-sum { margin-left:6px }
+.play-roll :is(.roll-components,.result-details,.roll-verdict,.roll-critical,.roll-fumble,.mechanic-formula) { display:none }
+.play-roll .roll-note { margin-top:2px; font-size:12px; color:var(--mobile-secondary) }
+.play-roll .box > .faint { display:none }
+.play-roll .mechanic-effects[data-mode=result] { display:flex; gap:4px 18px; margin-top:2px }
+.play-roll .mechanic-effects[data-mode=result] > .mechanic-part { width:auto; min-height:0; margin:0; padding:0; border:0 }
+/* One type repeats the total. */
+.play-roll .mechanic-effects[data-mode=result]:not(:has(> :nth-child(2))) { display:none }
+.play-roll-chosen { margin-top:4px }
+.play-roll-chosen > span:not([class]) { font-weight:650 }
+.play-roll[data-corner] { inset:56px max(10px,env(safe-area-inset-right)) auto auto; width:172px; max-width:none; margin:0; padding:4px 8px }
+.play-roll[data-corner] .result-board { gap:5px; min-height:44px; justify-content:center }
+.play-roll[data-corner] :is(.die,.die svg,.result-board.many .die,.result-board.many .die svg) { width:36px; height:36px }
+.play-roll[data-corner] .result-sum { margin-left:2px }
+.play-roll[data-corner] .result-sum > span { display:none }
+.play-roll[data-corner] .result-sum > .total { font-size:28px }
+
+/* What happened and what it meets. Two rows at most: the map and the hits of the hero stay in sight, the rest scrolls. */
+.play-ask { display:contents }
+/* More answers than the arc holds: names in columns between the queue and the plate, beside the big button. */
+.play-answers {
+  position:absolute; left:max(12px,env(safe-area-inset-left)); right:calc(env(safe-area-inset-right,0px) + 160px); top:calc(env(safe-area-inset-top,0px) + 64px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 82px); display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); grid-auto-rows:min-content; align-content:start; gap:6px; padding:8px;
+  overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; background:var(--ui-panel-glass); border:1px solid var(--ui-edge); border-radius:16px; box-shadow:0 4px 18px var(--ui-shade);
+}
+.play-answers[data-hand=left] { left:calc(env(safe-area-inset-left,0px) + 160px); right:max(12px,env(safe-area-inset-right)) }
+.play-answers > button { min-width:0; min-height:44px; padding:4px 10px; border:1px solid var(--ui-edge); border-radius:10px; background:var(--ui-panel-deep); color:var(--mobile-ink); font:600 14px/17px var(--mobile-font-body,inherit); text-align:start; overflow-wrap:anywhere }
+.play-answers > button[aria-pressed=true] { border-color:var(--mobile-gold); box-shadow:inset 0 0 0 1px var(--mobile-gold) }
+.play-ask[aria-busy] > .play-arc > * { opacity:.6; pointer-events:none }
+.play-versus {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 13px; padding:9px 18px; font:700 25px/1.1 var(--mobile-font-title);
+  max-height:128px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
+}
+.play-versus > span { display:inline-flex; align-items:center; gap:7px }
+.play-versus i { font-style:normal; font-size:17px; color:var(--mobile-secondary) }
+.play-versus :is(.mechanic-effects[data-mode=row],.mechanic-attack,.mechanic-save) { font-size:19px }
+.play-versus :is(.mechanic-attack,.mechanic-save) { flex-wrap:nowrap; white-space:nowrap }
+.play-versus > .mechanic-price { font:650 16px/1.25 var(--mobile-font-body) }
+.play-versus .mechanic-economy { font-size:19px }
+.play-versus > .play-versus-ac { padding:7px 13px 9px; background:var(--ui-act); clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%) }
+.play-versus .play-versus-up, .play-versus .play-versus-up .mechanic-part { color:var(--mobile-positive) }
+.play-versus > .play-versus-up { gap:2px }
+.play-versus-vain { font:650 14px/1.25 var(--mobile-font-body); color:var(--ui-map-risk) }
+.play-versus-crit { color:var(--ui-danger-ink) }
+.play-versus > .play-versus-hazard { font-size:17px; color:var(--ui-map-risk) }
+.play-versus > .play-versus-text { font:650 16px/1.35 var(--mobile-font-body); min-width:0 }
+.play-versus > .play-versus-text { display:grid; gap:2px }
+.play-versus-text > small { font-size:14px; font-weight:500; color:var(--mobile-secondary) }
+.play-versus-text > small > b { color:var(--mobile-ink); font-weight:700; white-space:nowrap }
+.play-versus > .play-versus-roll { display:grid; gap:3px; min-width:0 }
+.play-versus-roll > small { font:650 15px/1.2 var(--mobile-font-body); color:var(--mobile-secondary) }
+.play-versus-roll > span { display:flex; align-items:center; gap:7px }
+.play-versus-roll .play-versus-die { display:inline-flex; align-items:center; gap:2px; font-size:19px; white-space:nowrap }
+.play-versus:has(> .play-versus-text) { flex-wrap:nowrap }
+@media (max-height:361px) { .play-versus { gap:4px 10px; padding:6px 14px; font-size:21px } }
+
+/* It lies at the bottom like every other question: in the middle it would cover the hero and whoever stands beside. */
+.play-check { display:flex; align-items:center; gap:14px; min-height:60px; padding:6px 20px; border-color:var(--mobile-gold) }
+.play-check > span { display:grid; gap:1px; min-width:0 }
+.play-check small { font-size:13px; color:var(--mobile-secondary) }
+.play-check h2 { font-size:20px }
+.play-check > b { font:700 24px/1.2 var(--mobile-font-title); color:var(--mobile-gold); white-space:nowrap }
+.play-hint { padding:11px 20px }
+/* In the corner of the big button: nothing is asked of this hero now. */
+.play-wait {
+  position:absolute; right:calc(env(safe-area-inset-right,0px) + 12px); bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+  display:flex; align-items:center; gap:9px; max-width:188px; min-height:48px; padding:8px 14px 8px 12px;
+  border:1px solid var(--ui-edge); border-radius:16px; background:var(--ui-panel-glass); box-shadow:0 4px 18px var(--ui-shade); color:var(--mobile-ink);
+}
+.play-wait[data-hand=left] { right:auto; left:calc(env(safe-area-inset-left,0px) + 12px) }
+.play-wait > svg { flex:none; color:var(--mobile-gold) }
+.play-wait > b { font:700 16px/1.2 var(--mobile-font-title) }
+
+@media (prefers-reduced-motion:no-preference) {
+  .play-plate, .play-check, .play-wait { animation:play-rise .16s ease-out }
+}
+@keyframes play-rise { from { opacity:0; transform:translateY(8px) } }

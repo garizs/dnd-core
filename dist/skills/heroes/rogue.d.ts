@@ -1,0 +1,48 @@
+/** Сколько костей у Скрытой атаки. */
+export declare const sneakAttackDice: {
+    n: "named";
+    id: string;
+    name: string;
+    value: import("../kit/numbers.js").Num;
+};
+export declare const sneakAttack: import("../kit/skill.js").Skill_;
+export declare const cunningAction: import("../kit/skill.js").Skill_;
+export declare const uncannyDodge: import("../kit/skill.js").Skill_;
+export declare const reliableTalent: import("../kit/skill.js").Skill_;
+export declare const steadyAim: import("../kit/skill.js").Skill_;
+export declare const fastHands: import("../kit/skill.js").Skill_;
+export declare const secondStoryWork: import("../kit/skill.js").Skill_;
+export declare const supremeSneak: import("../kit/skill.js").Skill_;
+export declare const assassinAssassinate: import("../kit/skill.js").Skill_;
+export declare const assassinInfiltrationExpertise: import("../kit/skill.js").Skill_;
+export declare const arcaneTricksterMageHandLegerdemain: import("../kit/skill.js").Skill_;
+export declare const arcaneTricksterMagicalAmbush: import("../kit/skill.js").Skill_;
+export declare const wailsPool: import("../kit/time.js").Pool;
+export declare const phantomWailsFromTheGrave: import("../kit/skill.js").Skill_;
+export declare const soulTrinkets: import("../kit/time.js").Pool;
+export declare const phantomTokensOfTheDeparted: import("../kit/skill.js").Skill_;
+export declare const soulknifeDie: {
+    n: "named";
+    id: string;
+    name: string;
+    value: import("../kit/numbers.js").Num;
+};
+export declare const soulknifeDice: import("../kit/time.js").Pool;
+export declare const soulknifePsionicPower: import("../kit/skill.js").Skill_;
+export declare const psychicBlade: import("../kit/things.js").Weapon;
+export declare const psychicBladeSecond: import("../kit/things.js").Weapon;
+export declare const soulknifePsychicBlades: import("../kit/skill.js").Skill_;
+export declare const soulknifeSoulBlades: import("../kit/skill.js").Skill_;
+export declare const swashbucklerFancyFootwork: import("../kit/skill.js").Skill_;
+export declare const swashbucklerRakishAudacity: import("../kit/skill.js").Skill_;
+export declare const swashbucklerPanache: import("../kit/skill.js").Skill_;
+export declare const mastermindMasterOfIntrigue: import("../kit/skill.js").Skill_;
+export declare const mastermindMasterOfTactics: import("../kit/skill.js").Skill_;
+export declare const mastermindInsightfulManipulator: import("../kit/skill.js").Skill_;
+export declare const scoutSkirmisher: import("../kit/skill.js").Skill_;
+export declare const scoutSuperiorMobility: import("../kit/skill.js").Skill_;
+export declare const inquisitiveEarForDeceit: import("../kit/skill.js").Skill_;
+export declare const inquisitiveEyeForDetail: import("../kit/skill.js").Skill_;
+export declare const insightRead: import("../kit/effect.js").Effect;
+export declare const inquisitiveInsightfulFighting: import("../kit/skill.js").Skill_;
+export declare const inquisitiveSteadyEye: import("../kit/skill.js").Skill_;

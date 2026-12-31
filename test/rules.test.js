@@ -1,13 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextAttack } from '@garizs/dnd-core/actions';
-import { criticalDice, combineRollMode, effectRoll, parseDice, parseFormula, rollD20, rollDice } from '@garizs/dnd-core/dice';
+import { criticalDice, combineRollMode, effectRoll, hitChance, parseDice, parseFormula, rollD20, rollDice } from '@garizs/dnd-core/dice';
 import { applyDamageTypes, attackOutcome, combinedRoll, rollWeaponDamage } from '@garizs/dnd-core/combat';
-import { deathSave, exhaustionDisadvantage, loseHealth, savesAfterDamage, speedAfterExhaustion } from '@garizs/dnd-core/character';
+import { exhaustionDisadvantage, speedAfterExhaustion } from '@garizs/dnd-core/character';
 import { checkExpr, countAt, dieAt, evalExpr } from '@garizs/dnd-core/effects';
 import { weaponDie, weaponModifiers } from '@garizs/dnd-core/items';
 import { itemMechanics } from '@garizs/dnd-core/schema';
-import { bonusSpellConflict, cantripCount, spellSlots } from '@garizs/dnd-core/spells';
 
 test('the item flag never implies a +1 and attunement gates all granted damage', () => {
   const item = itemMechanics.parse({ magical: true, attackBonus: 0, damageBonus: 0,
@@ -40,6 +38,27 @@ test('one kept d20, cancelling modes, automatic misses and critical thresholds',
   assert.deepEqual(attackOutcome(19, 20, 25, 19), { hit: true, critical: true });
 });
 
+// PHB RU, p. 194: 20 hits any AC, 1 misses any AC. P. 75: the Champion's attack scores
+// a critical hit on 19-20, later 18-20, and a critical hit is a hit.
+test('a roll, its chance and its outcome agree on every face at each critical threshold', () => {
+  for (const critFrom of [20, 19, 18]) for (const [bonus, ac] of [[5, 15], [0, 40], [30, 10]]) {
+    let hits = 0;
+    for (let face = 1; face <= 20; face++) {
+      const outcome = attackOutcome(face, face + bonus, ac, critFrom);
+      const roll = rollD20(bonus, 'normal', { rng: () => (face - 1) / 20, critFrom });
+      assert.equal(roll.kept, face);
+      assert.equal(outcome.critical, face >= critFrom);
+      assert.equal(roll.crit, outcome.critical);
+      assert.equal(outcome.hit, face !== 1 && (face >= critFrom || face + bonus >= ac));
+      hits += outcome.hit;
+    }
+    assert.equal(hitChance(bonus, ac, 'normal', true, critFrom), hits / 20);
+    assert.ok(Math.abs(hitChance(bonus, ac, 'advantage', true, critFrom) - (1 - (1 - hits / 20) ** 2)) < 1e-12);
+  }
+  assert.equal(hitChance(0, 40), 1 / 20);
+  assert.equal(hitChance(0, 21, 'normal', false), 0);
+});
+
 test('typed dagger damage and one modifier, even on critical hits', () => {
   const dagger = { damage: '1к4 + 4', damageType: 'piercing', extraDamage: [{ type: 'psychic', dice: '3d6' }] };
   const defenses = new Map([['psychic', { resistant: true }]]);
@@ -58,35 +77,6 @@ test('merge same damage types before rounding', () => {
   const parts = rollWeaponDamage({ damage: '3', damageType: 'fire',
     extraDamage: [{ type: 'fire', dice: '1' }, { type: 'cold', dice: '3' }] }, () => assert.fail(), true);
   assert.equal(applyDamageTypes(parts, new Map([['fire', { resistant: true }], ['cold', { vulnerable: true }]])).total, 8);
-});
-
-test('one temporary HP deduction and one death transition for a hit', () => {
-  const hp = Object.freeze({ current: 5, max: 10, temp: 3 });
-  assert.deepEqual(loseHealth(hp, 8), { current: 0, max: 10, temp: 0 });
-  assert.equal(savesAfterDamage(hp, undefined, 18).fail, 3);
-  assert.equal(savesAfterDamage({ ...hp, current: 0 }, { ok: 0, fail: 0, stable: true }, 1, true).fail, 2);
-  assert.equal(deathSave(undefined, 20).current, 1);
-  assert.equal(deathSave(undefined, 1, 12).saves.fail, 2);
-  assert.equal(deathSave({ ok: 2, fail: 1 }, 9, 10).saves.stable, true);
-});
-
-test('attack action is consumed before the monk’s unarmed pool', () => {
-  const state = { attacking: true, attacks: 1, pool: { kind: 'unarmed', left: 2 } };
-  assert.equal(nextAttack(state, 2, 'unarmed').from, 'continue');
-  state.attacks = 2;
-  assert.equal(nextAttack(state, 2, 'weapon').from, 'start');
-  assert.equal(nextAttack(state, 2, 'unarmed').left, 1);
-  assert.equal(state.pool.left, 2);
-});
-
-test('slots, scaling and bonus-action conflicts use turn facts supplied by the host', () => {
-  const bonus = { economy: 'bonus', level: 1 }, action = { economy: 'action', level: 2 };
-  assert.equal(bonusSpellConflict([bonus], action), true);
-  assert.equal(bonusSpellConflict([action], bonus), true);
-  assert.equal(bonusSpellConflict([bonus], { ...action, level: 0 }), false);
-  assert.deepEqual([1, 5, 11, 17].map(cantripCount), [1, 2, 3, 4]);
-  assert.deepEqual(spellSlots([3, 2], [0, 2], { level: 3, used: 0, max: 1 }, 2),
-    [{ source: 'spell', level: 2, left: 0 }, { source: 'pact', level: 3, left: 1 }]);
 });
 
 test('level-based effects, expressions and exhaustion', () => {

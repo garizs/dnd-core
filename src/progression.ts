@@ -3,6 +3,10 @@ import type { CharacterBuild as Character, ClassEntry } from "./model.js";
 import { availableAt } from "./featureOptions.js";
 
 // PHB 2014 pp. 15, 163–165. Class thresholds use individual levels.
+// Доступные игроку уровни стола. Сохранения прежних высоких уровней читаются без усечения.
+export const heroLevelLimit = 12;
+export const heroSpellLimit = 6;
+
 export const totalLevel = (c: { classes: readonly Pick<ClassEntry, "level">[] }) =>
   c.classes.reduce((sum, e) => sum + e.level, 0);
 
@@ -26,16 +30,25 @@ function casterLevelOf(cls: { id: string; casting: CharClass["casting"] }, level
   return 0;
 }
 
-export function classFeatures(c: Pick<Character, "classes" | "choices">, cat: Pick<Catalog, "classes" | "subclasses" | "features">) {
+/** Рост не зависит от названий или описаний. Серверу достаточно числовой части того же каталога. */
+type Step = { level: number; features: string[] };
+type Learned = Pick<Feature, "id" | "class" | "level" | "optional"> &
+  Partial<Pick<Feature, "parent" | "choice" | "invocations">> & { effects?: (import("./effects.js").Effect | null)[] };
+export interface Advancement<F extends Learned = Learned> {
+  classes: Record<string, { levels: Step[] }>;
+  subclasses: Record<string, { levels: Step[] }>;
+  features: Record<string, F>;
+}
+export function classFeatures<F extends Learned>(c: Pick<Character, "classes" | "choices">, cat: Advancement<F>) {
   const classLevel = (id: string) => c.classes.find((e) => e.classId === id)?.level ?? 0;
-  const features: ActiveFeature[] = [];
+  const features: {feature: F; classId: string}[] = [];
   const featureIds = new Set<string>();
   const addFeature = (id: string, classId: string) => {
     let f = cat.features[id];
     if (!f || featureIds.has(id)) return;
     if (c.classes[0]?.classId !== classId) {
       if (id === "monk-starting-tools" || id === "artificer-starting-tools") return;
-      if (id === "bard-starting-tools") f = { ...f, effects: f.effects?.map((eff) => eff.k === "toolChoice" ? { ...eff, n: 1 } : eff) };
+      if (id === "bard-starting-tools") f = { ...f, effects: f.effects?.map((eff) => eff?.k === "toolChoice" ? { ...eff, n: 1 } : eff) };
     }
     // Replacement features from Tasha's remove the original benefits and prompts together.
     const enabled = c.choices[optionalKey(classId)] ?? [];
@@ -67,7 +80,7 @@ export function classFeatures(c: Pick<Character, "classes" | "choices">, cat: Pi
       if (f?.optional && !f.parent && f.class === e.classId && f.level <= e.level) addFeature(id, e.classId);
     }
   }
-  return { features, has: (id: string) => featureIds.has(id) };
+  return { features, addFeature, has: (id: string) => featureIds.has(id) };
 }
 
 // PHB 2014 p. 165. Pact Magic stays separate from Spellcasting.
@@ -136,7 +149,7 @@ export function hpAfterLevel(current: number, previousMax: number, nextMax: numb
 }
 
 export function nextClasses(c: Pick<Character, "classes" | "hpMethod">, id: string): ClassEntry[] {
-  if (totalLevel(c) >= 20) throw new RangeError("Уже достигнут 20 уровень.");
+  if (totalLevel(c) >= heroLevelLimit) throw new RangeError("Предел уровня · " + heroLevelLimit);
   const classes = c.classes.map(e => ({ ...e, hpRolls: c.hpMethod === "average" ? [] : [...e.hpRolls] }));
   let entry = classes.find(e => e.classId === id);
   if (!entry) {
@@ -152,7 +165,7 @@ export function nextClasses(c: Pick<Character, "classes" | "hpMethod">, id: stri
 // PHB 2014 pp. 12, 15, 163, 186. Maximize the die at character level one
 // only. Apply the minimum to each subsequent gain separately.
 export function hitPointGains(c: Pick<Character, "classes" | "hpMethod" | "hitDiceUsed">,
-    cat: Pick<Catalog, "classes">, constitutionModifier: number) {
+    cat: { classes: Record<string, { name: string; hitDie: number }> }, constitutionModifier: number) {
   const gains: { name: string; level: number; die: number; sum: number }[] = [];
   const hitDiceMap = new Map<number, number>();
   let hpMinimum = 0;

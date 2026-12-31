@@ -1,10 +1,13 @@
 import type { Catalog, Feature, Spell } from "./catalog.js";
 import type { CharacterBuild as Character, ClassEntry } from "./model.js";
-import { countAt } from "./effects.js";
+import { taught } from "./skills/heroes/grants.js";
+export const trainingOf = (id: string) => taught[id.split("#")[0]!];
+import { countAt, type Effect } from "./effects.js";
 
+/** A row with a feature belongs to one option of the subclass: the land of a circle, the kind of a genie. */
 export function subclassSpells(c: Character, e: ClassEntry, cat: Catalog) {
   const sub = e.subclassId ? cat.subclasses[e.subclassId] : undefined;
-  return (sub?.spells ?? []).filter((s) => s.level <= e.level && (!s.feature || c.choices["circle-of-the-land"]?.includes(s.feature)));
+  return (sub?.spells ?? []).filter((s) => s.level <= e.level && (!s.feature || !!c.choices[cat.features[s.feature]?.parent ?? ""]?.includes(s.feature)));
 }
 
 // Alternatives in the options list still count towards the parent feature's quota.
@@ -18,9 +21,15 @@ export function featureCount(f: Feature, level: number, catalog: Catalog) {
   return f.choice ? countAt(f.choice.n, level) : 0;
 }
 
-export function availableAt(parent: Feature, option: Feature) {
-  // Superior Technique grants a Battle Master maneuver even at Fighter 1.
-  return parent.id === "fighter-fighting-style-superior-technique" ? 1 : option.level;
+export function availableAt(parent: Pick<Feature, "id">, option: Pick<Feature, "level">) {
+  return trainingOf(parent.id)?.since ?? option.level;
+}
+
+/** Тот же список, что у класса, с собственным ключом и количеством выборов. */
+export function taughtFeature(c: Character, key: string, choice: Extract<Effect, { k: "featureChoice" }>, catalog: Catalog): Feature | undefined {
+  const list = catalog.features[choice.from], first = c.classes[0];
+  if (!first || list?.choice?.kind !== "feature") return;
+  return { ...list, id: key, class: first.classId, level: trainingOf(key)?.since ?? list.level, choice: { ...list.choice, n: choice.n } };
 }
 
 // Additional requirements from Xanathar's and Tasha's, absent from the SRD prerequisites.
@@ -30,11 +39,14 @@ const pactRequirements: Record<string, string[]> = {
   "pact-of-the-talisman": ["eldritch-invocation-protection-of-the-talisman", "eldritch-invocation-rebuke-of-the-talisman", "eldritch-invocation-bond-of-the-talisman"],
   "pact-of-the-blade": ["eldritch-smite", "improved-pact-weapon"],
 };
-export function optionRestriction(c: Character, f: Feature, opt: Feature, level: number, catalog: Catalog) {
+export function optionRestriction(c: Character, f: Feature, opt: Feature, level: number, catalog: Catalog, active?: readonly { feature: Feature }[]) {
   const min = availableAt(f, opt);
   if (min > level) return `С ${min} уровня класса`;
   const sameOption = (id: string) => id.replace(/^(fighter-|ranger-)?fighting-style-/, "style-");
-  if (Object.entries(c.choices).some(([other, ids]) => other !== f.id &&
+  // При смене стиля или подкласса прежнее значение может остаться в сохранении.
+  if (active && trainingOf(f.id)) {
+    if (!c.choices[f.id]?.includes(opt.id) && active.some(a => a.feature.id === opt.id)) return "Уже выбрано другим умением";
+  } else if (Object.entries(c.choices).some(([other, ids]) => other !== f.id &&
     catalog.features[other]?.choice?.kind === "feature" && c.classes.some((e) => e.classId === catalog.features[other]?.class && e.level >= catalog.features[other]!.level) &&
     ids.some((id) => sameOption(id) === sameOption(opt.id)))) return "Уже выбрано другим умением";
   if (!f.invocations) return;

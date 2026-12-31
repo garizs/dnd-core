@@ -1,0 +1,2 @@
+# The build writes LF. Without this every build marks all of dist as changed on Windows.
+dist/** text eol=lf

@@ -29,7 +29,8 @@ export type Effect = (
   | { k: "spellAttack"; value: Expr; classId?: string }
   | { k: "cantripDamage"; value: Expr; classId?: string }
   | { k: "spellDamage"; value: Expr; classId?: string; school?: string; spells?: string[]; damageType?: string; note?: string }
-  | { k: "healBonus"; value: Expr; minLevel?: number }
+  /** once — один раз за заклинание, первой цели. Нет — каждой вылеченной цели, как у «Поборника жизни». */
+  | { k: "healBonus"; value: Expr; minLevel?: number; once?: true }
   | { k: "weaponAttack"; value: Expr; range?: "melee" | "ranged" }
   | { k: "weaponDamage"; value: Expr; range?: "melee" | "ranged" }
   | { k: "weaponExtra"; dice: string; type: string; note: string; range?: "melee" | "ranged" }
@@ -47,9 +48,16 @@ export type Effect = (
       mode?: "known" | "always";
       /** how leveled spells are cast: once per long rest without a slot (default), only as rituals, or with your slots */
       uses?: "longRest" | "ritual" | "slots";
+      /** the ability is the one raised by this owner's own abilityChoice (TCE p. 79) */
+      raised?: true;
+      /** besides the free use, the hero casts them with slots too */
+      slots?: true;
     }
+  /** The player names the spells. Then they work like the ones of "spells". */
+  | { k: "spellChoice"; n: number; level: number; schools?: string[]; list?: string; ability?: Ability; note?: string; raised?: true; slots?: true }
   | { k: "dc"; name: string; value: Expr }
   | { k: "featChoice"; n: number }
+  | { k: "featureChoice"; from: string; n: number }
 ) & {
   /** only while this toggle is on (e.g. "bladesong", "rage") */
   when?: string;
@@ -66,7 +74,11 @@ export interface EffectOwner {
 /** choice storage key in Character.choices */
 export const choiceKey = (ownerId: string, index: number) => `${ownerId}#${index}`;
 
-export const CHOICE_KINDS = new Set(["skillChoice", "expertiseChoice", "toolChoice", "languageChoice", "abilityChoice", "featChoice"]);
+export const CHOICE_KINDS = new Set(["skillChoice", "expertiseChoice", "toolChoice", "languageChoice", "abilityChoice", "featChoice", "featureChoice", "spellChoice"]);
+
+/** What a player may name for a "spellChoice". */
+export const fitsSpellChoice = (e: Extract<Effect, { k: "spellChoice" }>, spell: { level: number; school: string; classes: readonly string[] }) =>
+  spell.level === e.level && (!e.schools || e.schools.includes(spell.school)) && (!e.list || spell.classes.includes(e.list));
 
 /** Resolve a count that may depend on class level: 3 or {"3": 3, "7": 5} */
 export function countAt(n: number | Record<string, number> | undefined, clevel: number): number {
@@ -186,7 +198,7 @@ export function dieAt(die: string | Record<string, string> | undefined, clevel: 
 }
 
 /** Keep each original index: persisted choices are keyed by owner and index. */
-export function activeEffects(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>) {
+export function enabledRules(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>) {
   const groups = new Map<Effect["k"], { o: EffectOwner; e: Effect; i: number }[]>();
   for (const o of owners) o.effects.forEach((e, i) => {
     if (e.when && !toggles[e.when]) return;

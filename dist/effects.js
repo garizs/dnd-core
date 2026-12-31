@@ -6,7 +6,9 @@
 // Anything an effect can't express stays as rules text — the app never guesses.
 /** choice storage key in Character.choices */
 export const choiceKey = (ownerId, index) => `${ownerId}#${index}`;
-export const CHOICE_KINDS = new Set(["skillChoice", "expertiseChoice", "toolChoice", "languageChoice", "abilityChoice", "featChoice"]);
+export const CHOICE_KINDS = new Set(["skillChoice", "expertiseChoice", "toolChoice", "languageChoice", "abilityChoice", "featChoice", "featureChoice", "spellChoice"]);
+/** What a player may name for a "spellChoice". */
+export const fitsSpellChoice = (e, spell) => spell.level === e.level && (!e.schools || e.schools.includes(spell.school)) && (!e.list || spell.classes.includes(e.list));
 /** Resolve a count that may depend on class level: 3 or {"3": 3, "7": 5} */
 export function countAt(n, clevel) {
     if (n == null)
@@ -131,7 +133,7 @@ export function dieAt(die, clevel) {
     return keys.length ? die[String(keys[0])] : undefined;
 }
 /** Keep each original index: persisted choices are keyed by owner and index. */
-export function activeEffects(owners, toggles) {
+export function enabledRules(owners, toggles) {
     const groups = new Map();
     for (const o of owners)
         o.effects.forEach((e, i) => {

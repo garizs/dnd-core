@@ -96,12 +96,18 @@ export interface D20Roll {
   fumble: boolean; // natural 1
 }
 
-/** Probability that a d20 + bonus meets or beats `target` (natural 20 always hits, natural 1 always misses for attacks). */
-export function hitChance(bonus: number, target: number, mode: RollMode = "normal", attack = true): number {
+/** PHB RU pp. 75, 194. A natural 1 always misses. A critical hit is a hit whatever the AC,
+ * at a widened threshold too: the Champion's attack "scores a critical hit" on that face. */
+export function attackFace(natural: number, total: number, ac: number, critFrom = 20) {
+  const critical = natural !== 1 && natural >= critFrom;
+  return { hit: critical || natural !== 1 && total >= ac, critical };
+}
+
+/** Probability that a d20 + bonus meets or beats `target`. An attack also follows the faces above. */
+export function hitChance(bonus: number, target: number, mode: RollMode = "normal", attack = true, critFrom = 20): number {
   let p = 0;
   for (let r = 1; r <= 20; r++) {
-    const ok = attack ? (r === 20 ? true : r === 1 ? false : r + bonus >= target) : r + bonus >= target;
-    if (ok) p++;
+    if (attack ? attackFace(r, r + bonus, target, critFrom).hit : r + bonus >= target) p++;
   }
   const single = p / 20;
   if (mode === "advantage") return 1 - (1 - single) ** 2;
@@ -198,7 +204,7 @@ export function rollD20(bonus: number, mode: RollMode, opts: { rng: Rng; critFro
   const rolled = rollDice({ kind: "digital", formula: "1d20", mode }, sides => rollDie(sides, opts.rng))!;
   const kept = rolled.natural!;
   return { rolls: rolled.groups[0]!.values, kept, bonus, total: kept + bonus, mode,
-    crit: kept >= (opts.critFrom ?? 20), fumble: kept === 1 };
+    crit: attackFace(kept, kept, Infinity, opts.critFrom).critical, fumble: kept === 1 };
 }
 
 // SRD 5.1 pp. 96–97. Extra dice granted only on a critical hit are added last.

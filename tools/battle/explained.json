@@ -1,0 +1,21 @@
+[
+ {
+  "reason": "PHB 74, 279, 285. Кость добавляют до или после броска. Окно до броска всегда уступает окну после него, иначе игрок решал бы дважды об одном и том же.",
+  "keys": [
+   "skill:maneuver-precision-attack/parts.0@0.0.0",
+   "spell:guidance/parts.0.do.0.what.parts.0@0.0.0",
+   "spell:resistance/parts.0.do.0.what.parts.0@0.0.0"
+  ]
+ },
+ {
+  "reason": "Выстрел в того, кто внутри места, всегда и пересекает это место: первая ветка «или» верна раньше второй.",
+  "keys": [
+   "spell:control-winds/parts.0.do.0.what.parts.0.do.0.from.1.do.1.what.parts.0@0.0.1",
+   "spell:control-winds/parts.0.do.0.what.parts.0.do.0.from.2.do.1.what.parts.0@0.0.1",
+   "spell:control-winds/parts.0.do.0.what.parts.0.do.0.from.3.do.1.what.parts.0@0.0.1",
+   "spell:control-winds/parts.0.do.1.from.1.do.1.what.parts.0@0.0.1",
+   "spell:control-winds/parts.0.do.1.from.2.do.1.what.parts.0@0.0.1",
+   "spell:control-winds/parts.0.do.1.from.3.do.1.what.parts.0@0.0.1"
+  ]
+ }
+]

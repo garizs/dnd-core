@@ -1,4 +1,40 @@
 import { parseDice } from "./dice.js";
+import { cursedItems } from "./skills/itemLabels.js";
+import type { ActiveEffect } from "./mechanic.js";
+import type { InvItem } from "./model.js";
+
+type Copy = Pick<InvItem, "uid" | "magicId" | "baseId" | "attuned" | "qty">;
+export const cursed = (item: Copy): item is Copy & { magicId: string } =>
+  item.attuned && item.qty > 0 && !!item.magicId && Object.hasOwn(cursedItems, item.magicId);
+
+/** PHB RU, с. 278. Носитель выбирает одну из своих копий, связанных с ним в момент наложения. */
+export function boundCopies(bag: readonly Copy[] = []): Record<string, string> {
+  // Нельзя настроиться на два экземпляра одного предмета. В старой неоднозначной записи не выбираем за владельца.
+  const bound = bag.filter(cursed), result: Record<string, string> = {};
+  for (const key of Object.keys(cursedItems)) {
+    const copies = bound.filter(i => i.magicId === key);
+    if (copies.length === 1) result[key] = copies[0]!.uid;
+  }
+  return result;
+}
+export function unbinds(effects: readonly ActiveEffect[] | undefined, on: string, item: Copy) {
+  return cursed(item) ? effects?.find(e => e.unbind === "curse" && e.on === on && !e.hide
+    && e.chosen?.[item.magicId] === item.uid) : undefined;
+}
+
+/** Отсутствие изменения, отказ или номер единственного израсходованного разрешения. */
+export function attunementChange(before: readonly Copy[] = [], after: readonly Copy[] = [], effects?: readonly ActiveEffect[], on = "") {
+  let paid: string | undefined;
+  for (const old of before.filter(cursed)) {
+    const next = after.find(i => i.uid === old.uid);
+    if (!next || next.magicId !== old.magicId || next.baseId !== old.baseId) return false;
+    if (next.attuned) continue;
+    const mark = unbinds(effects, on, old);
+    if (paid || !mark) return false;
+    paid = mark.uid;
+  }
+  return paid;
+}
 
 // Bound both the displayed formula and the number of dice before rolling imported items.
 export function itemFormula(text: string) {

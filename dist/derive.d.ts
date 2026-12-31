@@ -1,20 +1,13 @@
 import { abilityModifier as mod, proficiencyBonus as profByLevel } from "./character.js";
-import { type ExtraDamage } from "./items.js";
+import type { ExtraDamage } from "./items.js";
 import type { CharacterBuild, InvItem } from "./model.js";
 import { type Ability, type Equipment, type Feat, type MagicItem, type Trait, type Catalog, type Background, type ItemEffect } from "./catalog.js";
-import { type Effect, type EffectOwner, type Expr } from "./effects.js";
-import { type DiceExpr } from "./dice.js";
+import { type Effect, type EffectOwner } from "./effects.js";
+import type { DiceExpr } from "./dice.js";
 import { type ActiveFeature } from "./progression.js";
 import { type Resource } from "./resources.js";
 export { optionalKey, type ActiveFeature } from "./progression.js";
 export type { Resource } from "./resources.js";
-interface UseDefinition {
-    name?: string;
-    uses?: {
-        max: Expr;
-        reset: "short" | "long";
-    };
-}
 /** References to the host's rules for this one evaluation. */
 export interface Rules {
     catalog: Catalog;
@@ -25,7 +18,6 @@ export interface Rules {
         languages: string[];
         hasFeature: boolean;
     } | null;
-    acts?: Record<string, UseDefinition | UseDefinition[]>;
     itemEffects?: Record<string, Pick<ItemEffect, "mods">>;
     baseWeapons?: Record<string, string>;
 }
@@ -58,14 +50,28 @@ export interface SpellcastingInfo {
     /** class spell list the spells come from (Eldritch Knight learns wizard spells); null = granted spells only */
     list: string | null;
 }
+export type WeaponMark = "kensei" | "enhanced" | "bonded" | "bow" | "finesse" | "thrown" | "hurled" | "heavy" | "sharp" | "great";
 export interface AttackInfo {
+    /** Бьёт бонусным действием после атаки этим оружием в том же ходу. */ follows?: string;
+    /** Есть только в действии «Атака»: ни вслед, ни в ответ, ни подготовкой им не бьют. */ attackOnly?: true;
+    /** Почему этим сейчас не ударить. */ blocked?: string;
+    /** PHB RU, с. 78. Для бонусного удара, если доступно без доспехов и щита. */
+    martial?: true;
+    /** TCE RU, с. 48. В доспехе Боевые искусства не работают, оружие остаётся оружием монаха. */
+    monkWeapon?: true;
     uid: string;
     name: string;
+    /** Удар от умения, см. cardAttacks.ts. Безоружный с другими числами, заклинание вместо оружия, только под своим наложением, только ценой карточки. */
+    unarmed?: true;
+    spell?: true;
+    during?: string;
+    card?: string;
+    /** Что умения спрашивают об оружии: kensei — годится в оружие кенсэя, enhanced — магия уже прибавляет к попаданию, bonded — связано с героем, finesse — фехтовальное, и герой им владеет, heavy и sharp — им можно бить с −5 к попаданию и +10 к урону, см. powerBlow.ts. */ marks?: WeaponMark[];
     toHit: Calc;
     damage: DiceExpr;
     damageParts: string[];
     damageType: string | null;
-    /** Guaranteed item damage only. Conditional features remain in extra for manual choices. */
+    /** Все безусловные части урона. Условные остаются в extra для выбора. */
     extraDamage?: readonly ExtraDamage[];
     extra: {
         dice: string;
@@ -79,9 +85,8 @@ export interface AttackInfo {
         long?: number;
     };
     magical?: boolean;
-    itemEffect?: string;
-    itemEffectDice?: DiceExpr;
     props: string[];
+    /** Вид оружия, к которому относится вещь. */ base?: string;
     ability: Ability;
     proficient: boolean;
     melee: boolean;
@@ -121,6 +126,7 @@ export interface Sheet {
     ac: Calc;
     acNote: string | null;
     initiative: Calc;
+    /** Преимущества, которые умения и вещи дают всегда: «Дикий инстинкт». Их читают contextMods и стол. */
     speed: Calc;
     walkBeforeExhaustion: number;
     hpMax: Calc;
@@ -204,20 +210,18 @@ export interface Sheet {
         owner: string;
         vars: Record<string, number>;
     }[];
-    sneakAttack: string | null;
-    rageDamage: number;
     warnings: Warning[];
     /** helpers for spell math */
     spellAttackBonusItems: number;
     spellDcBonusItems: number;
     /** attacks one Attack action gives (Extra Attack) */
+    maneuverDc: number;
+    songDie?: number;
     attacksPerAction: number;
-    /** variables for ability-card templates (src/rules/acts.ts): prof, level, mod.*, score.*,
-     *  lvl.<class>, cs.<class>.<key> (class table numbers), martial (monk die, 0 if blocked), attacks */
-    actVars: Record<string, number>;
 }
 export declare function inventoryName(it: InvItem, cat: Catalog): string;
 export declare function itemBase(item: InvItem, cat: Catalog, baseWeapons: Record<string, string>, original?: boolean): Equipment | null;
 export declare function deriveCharacter(c: CharacterBuild, rules: Rules, options?: {
     legacyRaceSnapshot?: boolean;
+    previous?: import("./engine/heroPrevious.js").Previous;
 }): Sheet;

@@ -1,0 +1,42 @@
+/* The combat screen on an upright phone. The thumb keeps the same corner, what lies beside the arc on a wide screen lies above it. */
+@media (orientation:portrait) and (max-width:567px) {
+  .play-battle { --side:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)); --under:72px; --above:112px }
+  /* The queue takes a row of its own under the portrait. */
+  .play-battle:has([data-part=queue]) { --under:142px }
+  /* The answers beside the big button stand higher the more of them there are. */
+  .play-battle:has(.play-ask > .play-arc > :nth-child(1 of .ui-act:not([data-main],[data-cancel]))) { --above:164px }
+  .play-battle:has(.play-ask > .play-arc > :nth-child(2 of .ui-act:not([data-main],[data-cancel]))) { --above:192px }
+  .play-battle:has(.play-ask > .play-arc > :nth-child(3 of .ui-act:not([data-main],[data-cancel]))) { --above:208px }
+  .play-battle:has(.play-ask > .play-arc > :nth-child(4 of .ui-act:not([data-main],[data-cancel]))) { --above:256px }
+
+  /* The second row of the buttons outside a fight. */
+  .play-battle:has(.play-free > [data-part=hide]) { --above:188px }
+
+  .play-battle-field::after { background:linear-gradient(transparent 72%,color-mix(in srgb,var(--dark) 72%,transparent)),linear-gradient(color-mix(in srgb,var(--dark) 50%,transparent),transparent 70px) }
+
+  .play-battle > .play-battle-top, .play-battle[data-hand=left] > .play-battle-top { left:calc(var(--side) + 144px); right:var(--side); flex-wrap:wrap; justify-content:flex-end; gap:0 }
+  .play-battle[data-mode=turn] > .play-battle-top { right:calc(var(--side) + 62px) }
+  .play-battle[data-mode=turn][data-hand=left] > .play-battle-top { left:calc(var(--side) + 206px); right:var(--side) }
+  .play-battle-effects { flex-wrap:wrap; justify-content:flex-end; max-width:100% }
+  .play-battle-top > [data-part=queue] { position:fixed; top:calc(env(safe-area-inset-top,0px) + 66px); left:var(--side); right:var(--side); width:auto; max-width:none }
+
+  .play-battle > .play-battle-news, .play-battle[data-hand=left] > .play-battle-news { top:var(--under); left:var(--side); right:var(--side); bottom:auto }
+  .play-battle:has(> .play-roll[data-corner]) > .play-battle-news { top:calc(var(--under) + 62px) }
+
+  .play-battle .play-plate, .play-battle .play-plate[data-hand=left] { left:var(--side); right:var(--side); bottom:calc(env(safe-area-inset-bottom,0px) + var(--above)); max-width:none }
+  .play-battle > .play-roll[data-corner], .play-battle > .play-roll[data-corner][data-hand=left] { inset:var(--under) var(--side) auto; width:fit-content; margin-inline:auto }
+  /* The pages stand beside the arc, so a roll of the own turn lies over both. */
+  .play-battle[data-mode=turn] > .play-roll, .play-battle[data-mode=turn] > .play-roll[data-hand=left] { left:var(--side); right:var(--side); bottom:calc(env(safe-area-inset-bottom,0px) + 304px); max-width:none }
+  .play-battle .play-answers, .play-battle .play-answers[data-hand=left] { top:var(--under); left:var(--side); right:var(--side); bottom:calc(env(safe-area-inset-bottom,0px) + 216px) }
+  .play-versus { max-height:160px }
+
+  /* Outside a fight: the big button in the corner, the rest goes along the edge and turns up when there is no more room. */
+  .play-free, .play-free[data-hand=left] { left:var(--side); right:var(--side); flex-flow:row-reverse wrap-reverse; justify-content:flex-start; align-items:center; gap:10px 8px }
+  .play-free[data-hand=left] { flex-direction:row }
+  .play-free > button { flex:none }
+  /* The same order around the thumb as on a wide screen. */
+  .play-free > [data-part=sheet] { order:-1 }
+  .play-free > [data-part=items] { order:-2 }
+  .play-free > [data-part=acts] { order:-3 }
+  .play-free > [data-main] { width:84px; height:84px; order:-4 }
+}

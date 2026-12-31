@@ -1,5 +1,8 @@
 import { availableAt } from "./featureOptions.js";
 // PHB 2014 pp. 15, 163–165. Class thresholds use individual levels.
+// Доступные игроку уровни стола. Сохранения прежних высоких уровней читаются без усечения.
+export const heroLevelLimit = 12;
+export const heroSpellLimit = 6;
 export const totalLevel = (c) => c.classes.reduce((sum, e) => sum + e.level, 0);
 const FULL_CASTERS = new Set(["bard", "cleric", "druid", "sorcerer", "wizard"]);
 const HALF_CASTERS = new Set(["paladin", "ranger"]);
@@ -28,7 +31,7 @@ export function classFeatures(c, cat) {
             if (id === "monk-starting-tools" || id === "artificer-starting-tools")
                 return;
             if (id === "bard-starting-tools")
-                f = { ...f, effects: f.effects?.map((eff) => eff.k === "toolChoice" ? { ...eff, n: 1 } : eff) };
+                f = { ...f, effects: f.effects?.map((eff) => eff?.k === "toolChoice" ? { ...eff, n: 1 } : eff) };
         }
         // Replacement features from Tasha's remove the original benefits and prompts together.
         const enabled = c.choices[optionalKey(classId)] ?? [];
@@ -74,7 +77,7 @@ export function classFeatures(c, cat) {
                 addFeature(id, e.classId);
         }
     }
-    return { features, has: (id) => featureIds.has(id) };
+    return { features, addFeature, has: (id) => featureIds.has(id) };
 }
 // PHB 2014 p. 165. Pact Magic stays separate from Spellcasting.
 export function spellPools(classes, cat) {
@@ -142,8 +145,8 @@ export function hpAfterLevel(current, previousMax, nextMax) {
     return current > 0 ? Math.min(nextMax, current + Math.max(0, nextMax - previousMax)) : current;
 }
 export function nextClasses(c, id) {
-    if (totalLevel(c) >= 20)
-        throw new RangeError("Уже достигнут 20 уровень.");
+    if (totalLevel(c) >= heroLevelLimit)
+        throw new RangeError("Предел уровня · " + heroLevelLimit);
     const classes = c.classes.map(e => ({ ...e, hpRolls: c.hpMethod === "average" ? [] : [...e.hpRolls] }));
     let entry = classes.find(e => e.classId === id);
     if (!entry) {

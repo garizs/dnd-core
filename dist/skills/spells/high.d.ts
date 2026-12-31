@@ -1,0 +1,10 @@
+export declare const controlWeather: import("../kit/skill.js").Spell;
+export declare const resurrection: import("../kit/skill.js").Spell;
+export declare const planeShift: import("../kit/skill.js").Spell;
+export declare const fingerOfDeath: import("../kit/skill.js").Spell;
+export declare const teleport: import("../kit/skill.js").Spell;
+export declare const dominateMonster: import("../kit/skill.js").Spell;
+export declare const powerWordStun: import("../kit/skill.js").Spell;
+export declare const mindBlank: import("../kit/skill.js").Spell;
+export declare const powerWordKill: import("../kit/skill.js").Spell;
+export declare const timeStop: import("../kit/skill.js").Spell;

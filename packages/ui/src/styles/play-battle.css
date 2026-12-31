@@ -1,0 +1,54 @@
+/* The combat screen of a phone: only places, every part keeps its own look. */
+.play-battle { position:absolute; inset:0; overflow:hidden; isolation:isolate; user-select:none; -webkit-user-select:none; touch-action:none }
+.play-battle-field { position:absolute; inset:0 }
+/* The map is darker under the thumbs. */
+.play-battle-field::after {
+  --dark:var(--ui-panel-deep);
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--dark) 75%,transparent),transparent 165px),linear-gradient(color-mix(in srgb,var(--dark) 50%,transparent),transparent 70px);
+}
+.play-battle[data-mode=turn] > .play-battle-field::after {
+  background:
+    radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--dark) 91%,transparent),color-mix(in srgb,var(--dark) 72%,transparent) 230px,transparent 340px),
+    linear-gradient(90deg,color-mix(in srgb,var(--dark) 60%,transparent),transparent 110px),
+    linear-gradient(color-mix(in srgb,var(--dark) 50%,transparent),transparent 70px);
+}
+.play-battle[data-hand=left] > .play-battle-field::after { transform:scaleX(-1) }
+
+/* Between the portrait, 138 points at most, and the end of the turn. The place is kept while the button is away: the queue does not jump. */
+.play-battle-top {
+  position:absolute; top:4px; left:calc(max(8px,env(safe-area-inset-left,0px)) + 146px); right:calc(max(8px,env(safe-area-inset-right,0px)) + 66px);
+  display:flex; align-items:flex-start; justify-content:center; gap:8px; pointer-events:none;
+}
+.play-battle[data-hand=left] > .play-battle-top { left:calc(max(8px,env(safe-area-inset-left,0px)) + 210px); right:max(8px,env(safe-area-inset-right,0px)) }
+.play-battle-top > * { pointer-events:auto }
+.play-battle-effects { display:flex; flex:none; align-items:center; min-height:44px; padding-top:5px }
+/* On a low screen six rows of pages reach the queue. */
+@media (max-height:361px) { .play-battle[data-hand=left] > .play-battle-top { right:calc(max(8px,env(safe-area-inset-right,0px)) + 104px) } }
+
+/* Under the queue, between the pages and the arc. One column: a notice, a roll and a reason never cover each other or the plate below. */
+.play-battle-news {
+  position:absolute; top:82px; left:calc(env(safe-area-inset-left,0px) + 112px); right:calc(env(safe-area-inset-right,0px) + 240px);
+  display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none;
+}
+.play-battle[data-hand=left] > .play-battle-news { left:calc(env(safe-area-inset-left,0px) + 240px); right:calc(env(safe-area-inset-right,0px) + 112px) }
+.play-battle-news > :is(.play-toast,.play-roll) { position:static; flex:none; max-width:100%; margin:0; translate:none }
+.play-battle-notice {
+  max-width:100%; padding:5px 12px; border:1px solid var(--ui-danger); border-radius:12px; background:var(--ui-danger-bg); color:var(--ui-danger-text);
+  font-size:13px; font-weight:600; text-align:center;
+}
+/* On a low phone the hero stands right under the queue: the words of a refusal lie above the bar of the way, where nobody is. */
+@media (max-height:361px) {
+  .play-battle[data-mode=turn]:not(:has(> .play-roll)) > .play-battle-news:not(:has(.play-roll,.play-battle-notice)) { top:auto; bottom:44px }
+}
+/* A tap on what does not work without the table. The frame is there for those who have turned the motion off. */
+.play-battle-notice[data-shake] { border-color:var(--ui-danger-text); box-shadow:0 0 0 3px var(--ui-danger) }
+@media (prefers-reduced-motion:no-preference) { .play-battle-notice[data-shake] { animation:ui-shake .35s } }
+
+/* The cells to go to are as dim as the buttons. */
+.play-battle[data-offline] .ui-cells { opacity:.45 }
+
+/* Somebody else's turn: the reaction itself stands in the corner. */
+.play-battle-reaction { display:grid; place-items:center }
+.play-battle-reaction > .mechanic-economy { font-size:32px; line-height:1; text-shadow:0 0 14px currentColor }
+.play-battle-reaction > .mechanic-economy[data-spent] { color:var(--ui-gone); text-shadow:none }

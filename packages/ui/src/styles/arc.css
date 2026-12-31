@@ -1,0 +1,95 @@
+/* Pages of actions around the thumb. */
+.play-arc { position:absolute; right:env(safe-area-inset-right,0px); bottom:env(safe-area-inset-bottom,0px); width:270px; height:270px; pointer-events:none }
+.play-arc[data-hand=left] { right:auto; left:env(safe-area-inset-left,0px) }
+.play-arc > * { position:absolute }
+/* A held button gets position:relative from the base rules and would jump off its place. */
+.play-arc > .ui-act { position:absolute; pointer-events:auto }
+.play-rings { inset:0; width:100%; height:100%; fill:none; stroke:var(--mobile-gold) }
+.play-arc[data-hand=left] > .play-rings { transform:scaleX(-1) }
+/* The outer corner is the one near the edge of the screen. */
+.play-arc[data-hand=left] .ui-act-cost { right:auto; left:-3px }
+.play-arc[data-free] .ui-act-cost { display:none }
+/* The corner mark steps aside from the signs of the turn. */
+.play-arc[data-hand=right] .ui-act-mark:not(:has(+ .ui-act-top)) { left:6px; top:-5px }
+.play-sign { display:grid; place-items:center }
+.play-sign > .mechanic-economy { font-size:19px; filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 1px 1px var(--ui-shade)) }
+.play-sign > .mechanic-economy[data-spent] { color:var(--ui-gone); filter:none }
+.ui-act[data-more] > .ui-act-disc { color:var(--mobile-gold); font:700 15px/1 var(--mobile-font-title); white-space:nowrap }
+.ui-act:is([data-more],[data-cancel]) { --ink:var(--ui-muted) }
+.ui-act[data-cancel] > .ui-act-disc { font:700 12px/1 var(--mobile-font-body); color:var(--mobile-ink) }
+/* As dim as a disabled button, but solid: a figure under it would look like a bright button. */
+.ui-act[data-offline] { opacity:1; filter:brightness(.45) }
+
+/* The big "yes". */
+.ui-act[data-yes] { --ink:var(--mobile-gold) }
+.ui-act[data-yes=reaction] { --ink:var(--mobile-reaction) }
+.ui-act[data-yes] > .ui-act-disc { box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 23%,transparent),0 0 28px color-mix(in srgb,var(--ink) 52%,transparent) }
+.ui-act[data-yes] > .ui-act-cost { width:24px; height:24px; background:var(--ink); color:var(--mobile-on-cta); box-shadow:0 0 0 2px var(--ui-panel-deep); font-size:15px }
+.ui-act[data-yes]:is(:disabled,[data-offline]) { opacity:1; filter:grayscale(1) brightness(.5) }
+
+/* What may follow a hit. It may lie there for the whole turn, so it is low: the figures in the middle stay in sight. */
+.play-offer {
+  position:relative; max-width:100%; padding:4px 40px 6px 8px; border:1px solid var(--ui-edge); border-radius:16px; background:var(--ui-panel-glass);
+  box-shadow:0 4px 18px var(--ui-shade); color:var(--mobile-ink); pointer-events:auto;
+}
+.play-offer-when { display:block; font-size:12px; line-height:15px; margin-left:4px; color:var(--mobile-secondary); white-space:nowrap }
+.play-offer-close { position:absolute; right:0; top:0; display:grid; place-items:center; width:40px; height:44px; min-width:0; min-height:0; padding:0; border:0; background:none; color:var(--mobile-secondary) }
+.play-offer-tiles { display:flex; flex-wrap:wrap; gap:6px; padding-top:4px; max-height:154px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y }
+.play-offer-tiles > div { display:flex; flex-direction:column; align-items:center; gap:3px; width:100px }
+.play-offer-tiles > div > div { max-width:100% }
+.play-offer[data-named] .play-offer-tiles { padding-top:8px }
+.play-offer[data-named] .play-offer-tiles > div { width:64px }
+.play-offer-name { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:12px; line-height:14px; text-align:center; overflow-wrap:break-word }
+.play-offer-when > b { margin-left:8px; color:var(--mobile-ink); font-weight:650 }
+.play-offer-adds { display:block; font-size:15px; line-height:17px; text-align:center; white-space:nowrap }
+/* One of them needs a single row: the drawing, then when and what. */
+.play-offer[data-single] { padding:4px 40px 4px 6px }
+.play-offer[data-single] .play-offer-when { margin:0 }
+.play-offer[data-single] .play-offer-tiles { overflow:visible }
+.play-offer[data-single] .play-offer-tiles > div { flex-direction:row; max-width:none; gap:8px; width:auto }
+.play-offer[data-single] .play-offer-adds { text-align:left }
+.play-offer[data-single] .play-offer-name { font-size:14px; font-weight:650; line-height:17px; text-align:left }
+
+/* Twelve pages in two columns still leave the portrait its place on a screen 320 points high. */
+.play-pages {
+  --free:calc(100dvh - env(safe-area-inset-bottom,0px) - 320px);
+  position:absolute; left:max(8px,env(safe-area-inset-left)); bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+  display:grid; grid-template-columns:46px; gap:4px;
+}
+.play-pages[data-hand=left] { left:auto; right:max(8px,env(safe-area-inset-right)) }
+.play-pages:has(> :nth-child(7)) { grid-template-columns:46px 46px }
+.play-pages:has(> :nth-child(11)) { bottom:calc(env(safe-area-inset-bottom,0px) + clamp(0px,var(--free),8px)); row-gap:clamp(0px,calc((var(--free) - 8px) / 5),4px) }
+@media (max-height:361px) { .play-pages:has(> :nth-child(5)) { grid-template-columns:46px 46px } }
+.play-page {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:46px; height:44px; min-width:0; min-height:0; padding:0;
+  border:1px solid var(--ui-edge); border-radius:12px; background:color-mix(in srgb,var(--ui-panel) 85%,transparent); color:var(--mobile-secondary);
+}
+.play-page > strong { font:700 15px/1 var(--mobile-font-title); white-space:nowrap }
+.play-page[data-empty] { opacity:.42 }
+.play-page[aria-pressed=true] { background:var(--ui-picked); border-color:var(--mobile-gold); color:var(--mobile-gold) }
+
+.play-end {
+  position:absolute; right:max(8px,env(safe-area-inset-right)); top:7px; width:58px; height:58px; padding:0; border-radius:50%;
+  font:700 12px/1.15 var(--mobile-font-body); letter-spacing:-.02em; text-align:center; overflow-wrap:normal; color:var(--ui-turn-ink);
+  background:radial-gradient(circle,var(--ui-turn),var(--ui-panel-deep) 70%); border:2px solid var(--ui-turn-edge); box-shadow:0 0 0 3px var(--ui-hp-track);
+}
+/* The portrait keeps the left corner, the button stands beside it. */
+.play-end[data-hand=left] { right:auto; left:calc(max(8px,env(safe-area-inset-left)) + 144px) }
+.play-end[data-ready] {
+  color:var(--mobile-on-cta); background:radial-gradient(circle,var(--ui-cta-light),var(--ui-cta-deep)); border-color:var(--mobile-gold);
+  box-shadow:0 0 0 3px var(--ui-hp-track),0 0 22px var(--mobile-gold);
+}
+.play-end:enabled:active { box-shadow:0 0 0 3px var(--ui-turn-edge) }
+
+.play-toast {
+  position:absolute; top:70px; left:50%; translate:-50% 0; width:max-content; max-width:min(420px,calc(100% - 24px)); padding:7px 14px; pointer-events:none;
+  border:1px solid var(--mobile-gold); border-radius:12px; background:var(--ui-panel-glass); color:var(--mobile-ink); font-size:13px; font-weight:600; text-align:center; overflow-wrap:anywhere;
+}
+/* The whole plate is the button, and the finger gets its 44 points around the words. */
+.play-toast:has(> button) { padding:0; pointer-events:auto }
+.play-toast > button { position:relative; width:100%; min-height:0; padding:7px 14px; border:0; border-radius:inherit; background:none; color:inherit; font:inherit }
+.play-toast > button::after { content:""; position:absolute; inset:-6px 0 }
+@media (prefers-reduced-motion:no-preference) {
+  .ui-act[data-yes]:enabled:not([data-offline]) { animation:play-call 1.5s infinite alternate }
+}
+@keyframes play-call { to { filter:brightness(1.18) } }

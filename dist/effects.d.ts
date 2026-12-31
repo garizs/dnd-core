@@ -85,10 +85,13 @@ export type Effect = ({
     spells?: string[];
     damageType?: string;
     note?: string;
-} | {
+}
+/** once — один раз за заклинание, первой цели. Нет — каждой вылеченной цели, как у «Поборника жизни». */
+ | {
     k: "healBonus";
     value: Expr;
     minLevel?: number;
+    once?: true;
 } | {
     k: "weaponAttack";
     value: Expr;
@@ -140,12 +143,32 @@ export type Effect = ({
     mode?: "known" | "always";
     /** how leveled spells are cast: once per long rest without a slot (default), only as rituals, or with your slots */
     uses?: "longRest" | "ritual" | "slots";
+    /** the ability is the one raised by this owner's own abilityChoice (TCE p. 79) */
+    raised?: true;
+    /** besides the free use, the hero casts them with slots too */
+    slots?: true;
+}
+/** The player names the spells. Then they work like the ones of "spells". */
+ | {
+    k: "spellChoice";
+    n: number;
+    level: number;
+    schools?: string[];
+    list?: string;
+    ability?: Ability;
+    note?: string;
+    raised?: true;
+    slots?: true;
 } | {
     k: "dc";
     name: string;
     value: Expr;
 } | {
     k: "featChoice";
+    n: number;
+} | {
+    k: "featureChoice";
+    from: string;
     n: number;
 }) & {
     /** only while this toggle is on (e.g. "bladesong", "rage") */
@@ -161,6 +184,14 @@ export interface EffectOwner {
 /** choice storage key in Character.choices */
 export declare const choiceKey: (ownerId: string, index: number) => string;
 export declare const CHOICE_KINDS: Set<string>;
+/** What a player may name for a "spellChoice". */
+export declare const fitsSpellChoice: (e: Extract<Effect, {
+    k: "spellChoice";
+}>, spell: {
+    level: number;
+    school: string;
+    classes: readonly string[];
+}) => boolean;
 /** Resolve a count that may depend on class level: 3 or {"3": 3, "7": 5} */
 export declare function countAt(n: number | Record<string, number> | undefined, clevel: number): number;
 export declare function evalExpr(e: Expr, vars: Record<string, number>): number;
@@ -169,7 +200,7 @@ export declare function checkExpr(e: Expr): string | null;
 /** Die that changes with class level: {"3":"d8","10":"d10"} -> "d10" at 12 */
 export declare function dieAt(die: string | Record<string, string> | undefined, clevel: number): string | undefined;
 /** Keep each original index: persisted choices are keyed by owner and index. */
-export declare function activeEffects(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>): <K extends Effect["k"]>(kind: K) => {
+export declare function enabledRules(owners: readonly EffectOwner[], toggles: Readonly<Record<string, boolean>>): <K extends Effect["k"]>(kind: K) => {
     o: EffectOwner;
     e: Extract<Effect, {
         k: K;

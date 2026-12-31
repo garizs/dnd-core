@@ -1,0 +1,54 @@
+{
+  "name": "@garizs/dnd-ui",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "Shared components, drawings registry, fonts and tokens of dnd-sheet and dnd-vtt",
+  "repository": "github:garizs/dnd-core",
+  "sideEffects": [
+    "*.css",
+    "./dist/Sheet.js"
+  ],
+  "files": [
+    "dist",
+    "src",
+    "NOTICE.md",
+    "vite.mjs",
+    "vite.d.mts"
+  ],
+  "exports": {
+    "./*.css": "./dist/*.css",
+    "./registry/*.json": "./dist/registry/*.json",
+    "./vite": {
+      "types": "./vite.d.mts",
+      "import": "./vite.mjs"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node tools/build.mjs --no-art && node --import ./test/core.mjs --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@tabler/icons-react": "^3.53.0",
+    "lucide-react": "1.91.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/lora": "5.3.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

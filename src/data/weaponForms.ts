@@ -1,0 +1,40 @@
+import type { WeaponData } from "../catalog.js";
+
+// PHB RU, с. 107, 146–149, XGE RU, с. 39. Числа и названия SRD из equipment.json.
+// Порядок и все свойства каждой формы проверяет dnd-sheet/src/rules/weaponForms.test.ts.
+type Row = [id: string, name: string, cat: WeaponData["cat"], range: WeaponData["range"], dice: string, type: string,
+  props: string[], twoHanded?: string | null, distance?: [number, number]];
+export const weaponRows: readonly Row[] = [
+  ["club", "Дубинка", "simple", "melee", "1d4", "bludgeoning", ["light", "monk"]],
+  ["dagger", "Кинжал", "simple", "melee", "1d4", "piercing", ["finesse", "light", "thrown", "monk"], null, [20, 60]],
+  ["greatclub", "Палица", "simple", "melee", "1d8", "bludgeoning", ["two-handed"]],
+  ["handaxe", "Ручной топор", "simple", "melee", "1d6", "slashing", ["light", "thrown", "monk"], null, [20, 60]],
+  ["javelin", "Метательное копьё", "simple", "melee", "1d6", "piercing", ["thrown", "monk"], null, [30, 120]],
+  ["light-hammer", "Лёгкий молот", "simple", "melee", "1d4", "bludgeoning", ["light", "thrown", "monk"], null, [20, 60]],
+  ["mace", "Булава", "simple", "melee", "1d6", "bludgeoning", ["monk"]],
+  ["quarterstaff", "Боевой посох", "simple", "melee", "1d6", "bludgeoning", ["versatile", "monk"], "1d8"],
+  ["sickle", "Серп", "simple", "melee", "1d4", "slashing", ["light", "monk"]],
+  ["spear", "Копьё", "simple", "melee", "1d6", "piercing", ["thrown", "versatile", "monk"], "1d8", [20, 60]],
+  ["crossbow-light", "Арбалет, лёгкий", "simple", "ranged", "1d8", "piercing", ["ammunition", "loading", "two-handed"], null, [80, 320]],
+  ["shortbow", "Короткий лук", "simple", "ranged", "1d6", "piercing", ["ammunition", "two-handed"], null, [80, 320]],
+  ["battleaxe", "Боевой топор", "martial", "melee", "1d8", "slashing", ["versatile"], "1d10"],
+  ["flail", "Цеп", "martial", "melee", "1d8", "bludgeoning", []],
+  ["glaive", "Глефа", "martial", "melee", "1d10", "slashing", ["heavy", "reach", "two-handed"]],
+  ["greataxe", "Секира", "martial", "melee", "1d12", "slashing", ["heavy", "two-handed"]],
+  ["greatsword", "Двуручный меч", "martial", "melee", "2d6", "slashing", ["heavy", "two-handed"]],
+  ["halberd", "Алебарда", "martial", "melee", "1d10", "slashing", ["heavy", "reach", "two-handed"]],
+  ["lance", "Длинное копьё", "martial", "melee", "1d12", "piercing", ["reach", "special"]],
+  ["longsword", "Длинный меч", "martial", "melee", "1d8", "slashing", ["versatile"], "1d10"],
+  ["maul", "Молот", "martial", "melee", "2d6", "bludgeoning", ["heavy", "two-handed"]],
+  ["morningstar", "Моргенштерн", "martial", "melee", "1d8", "piercing", []],
+  ["pike", "Пика", "martial", "melee", "1d10", "piercing", ["heavy", "reach", "two-handed"]],
+  ["rapier", "Рапира", "martial", "melee", "1d8", "piercing", ["finesse"]],
+  ["scimitar", "Скимитар", "martial", "melee", "1d6", "slashing", ["finesse", "light"]],
+  ["shortsword", "Короткий меч", "martial", "melee", "1d6", "piercing", ["finesse", "light", "monk"]],
+  ["trident", "Трезубец", "martial", "melee", "1d6", "piercing", ["thrown", "versatile"], "1d8", [20, 60]],
+  ["war-pick", "Боевая кирка", "martial", "melee", "1d8", "piercing", []],
+  ["warhammer", "Боевой молот", "martial", "melee", "1d8", "bludgeoning", ["versatile"], "1d10"],
+  ["whip", "Кнут", "martial", "melee", "1d4", "slashing", ["finesse", "reach"]],
+  ["crossbow-heavy", "Арбалет, тяжёлый", "martial", "ranged", "1d10", "piercing", ["ammunition", "heavy", "loading", "two-handed"], null, [100, 400]],
+  ["longbow", "Длинный лук", "martial", "ranged", "1d8", "piercing", ["ammunition", "heavy", "two-handed"], null, [150, 600]],
+];

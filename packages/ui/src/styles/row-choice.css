@@ -1,0 +1,6 @@
+.ui-check, button.ui-check { background:transparent; border:0; display:grid; place-items:center; padding:5px }
+.ui-check:has(input) { min-inline-size:44px; min-block-size:44px; }
+.ui-check input { width:20px; height:20px; accent-color:var(--mobile-positive); }
+.ui-check i { display:grid; place-items:center; width:23px; height:23px; border:1px solid var(--mobile-item-outline); color:var(--text-2); border-radius:6px }
+.ui-check[aria-checked=true] i, .ui-check[aria-pressed=true] i { background:var(--mobile-positive); color:var(--mobile-on-positive); border-color:transparent }
+.ui-check[aria-disabled=true] i { opacity:.65 }

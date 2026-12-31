@@ -1,16 +1,32 @@
 name: Rules
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dnd-core
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: dnd-core
+      # The battle checks take spells, features and items from the data of the sheet next door.
+      - uses: actions/checkout@v7
+        with:
+          repository: garizs/dnd-sheet
+          path: dnd-sheet
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: dnd-core/package-lock.json
+      - run: npm ci && npm run data
+        working-directory: dnd-sheet
       - run: npm ci
       - run: npm test
+      - run: npm ci && npm test
+        working-directory: dnd-core/packages/ui
       - run: test -z "$(git status --porcelain -- dist)"

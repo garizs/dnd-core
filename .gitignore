@@ -1,2 +1,7 @@
 node_modules/
 *.tgz
+# The components package is built from src. Drawings of the game never enter Git.
+packages/ui/dist/
+packages/ui/.art-cache/
+*.webp
+*.png

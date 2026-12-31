@@ -1,12 +1,22 @@
-import { abilityModifier as mod, proficiencyBonus as profByLevel, speedAfterExhaustion } from "./character.js";
-import { weaponModifiers, weaponDie, weaponAbilityDamage } from "./items.js";
+import { bindSheet } from "./engine/heroRead.js";
+import { maneuverDc } from "./skills/heroes/fighter.js";
+import { songOfRestDie } from "./skills/heroes/bard.js";
+import { seed } from "./engine/frame.js";
+import { amount } from "./engine/numbers.js";
+import { sheetStocks } from "./engine/heroStock.js";
+import { reading } from "./engine/heroSheet.js";
+import { untrainedArmor } from "./engine/sources.js";
+import { statSpeed } from "./engine/value.js";
+import { abilities as bookAbilities, stats, of, skills as skillBook } from "./skills/kit/index.js";
+import { armRows } from "./engine/heroArms.js";
+import { trainingOf } from "./featureOptions.js";
+import { abilityModifier as mod, proficiencyBonus as profByLevel } from "./character.js";
 import { grantedChoices, pickedGrants, subclassSpells, wizardSpellFeature } from "./featureOptions.js";
 import { AASIMAR, REVELATION, WINGS, aasimarBonuses, revelationChoice } from "./ancestry.js";
 import { ABILITIES } from "./catalog.js";
-import { activeEffects, CHOICE_KINDS, choiceKey, countAt, dieAt, evalExpr } from "./effects.js";
-import { add, dice, flat, parseDice } from "./dice.js";
-import { formatDice, formatMod } from "./notation.js";
-import { classFeatures, spellPools, hitPointGains, totalLevel } from "./progression.js";
+import { enabledRules, CHOICE_KINDS, fitsSpellChoice, choiceKey, countAt, dieAt, evalExpr } from "./effects.js";
+import { formatMod } from "./notation.js";
+import { classFeatures, spellPools, totalLevel } from "./progression.js";
 import { usesResourceId } from "./resources.js";
 export { optionalKey } from "./progression.js";
 const PREPARED_CASTERS = new Set(["cleric", "druid", "wizard", "paladin"]);
@@ -17,6 +27,7 @@ export function calc(parts) {
 export { mod, profByLevel };
 const SHORT = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МДР", cha: "ХАР" };
 export const abilityShort = (a) => SHORT[a];
+/** Для оружия листа и оружия, которое появилось за столом. У feat: свои номера. */
 function itemName(it, base, magic) {
     if (it.stats?.name)
         return it.stats.name;
@@ -59,7 +70,7 @@ export function itemBase(item, cat, baseWeapons, original = false) {
 // PHB 2014 pp. 11–15, 163–165, 173–179, 194–198, 291. Calculations
 // retain their component values so the host can explain each result.
 export function deriveCharacter(c, rules, options) {
-    const { catalog: cat, background, custom, acts = {}, itemEffects: ITEM_EFFECTS = {}, baseWeapons = {} } = rules;
+    const { catalog: cat, background, custom, baseWeapons = {} } = rules;
     const legacyRace = options?.legacyRaceSnapshot;
     const warnings = [];
     const level = Math.max(1, totalLevel(c));
@@ -67,7 +78,7 @@ export function deriveCharacter(c, rules, options) {
     const subrace = c.subraceId && race?.id !== AASIMAR ? cat.subraces[c.subraceId] ?? null : null;
     const classLevel = (id) => c.classes.find((e) => e.classId === id)?.level ?? 0;
     const subclassOf = (id) => c.classes.find((e) => e.classId === id)?.subclassId ?? null;
-    const { features, has } = classFeatures(c, cat);
+    const { features, addFeature, has } = classFeatures(c, cat);
     // ---------- race traits ----------
     const removed = new Set(subrace?.removeTraits ?? []);
     const traitIds = [...(race?.traits ?? []).filter((t) => !removed.has(t)), ...(subrace?.traits ?? [])];
@@ -94,9 +105,11 @@ export function deriveCharacter(c, rules, options) {
     const hasTrait = (id) => traits.some((t) => t.id === id);
     // ---------- effect owners (book content: features, traits, feats, background) ----------
     const owners = [];
-    for (const af of features)
-        if (af.feature.effects?.length)
-            owners.push({ id: af.feature.id, name: af.feature.name, classId: af.classId, effects: af.feature.effects });
+    for (const { feature, classId } of features) {
+        const effects = feature.effects;
+        if (effects?.length)
+            owners.push({ id: feature.id, name: feature.name, classId, effects });
+    }
     for (const t of traits)
         if (t.effects?.length)
             owners.push({ id: t.id, name: t.name, effects: t.effects });
@@ -108,7 +121,8 @@ export function deriveCharacter(c, rules, options) {
         if (!f || feats.includes(f))
             return;
         feats.push(f);
-        owners.push({ id: `feat:${f.id}`, name: f.name, effects: f.effects ?? [] });
+        const key = `feat:${f.id}`, learn = trainingOf(key)?.learn;
+        owners.push({ id: key, name: f.name, effects: learn ? [...f.effects ?? [], { k: "featureChoice", ...learn }] : f.effects ?? [] });
     };
     for (const [key, ch] of Object.entries(c.asi)) {
         const [classId = "", lvStr] = key.split(":");
@@ -118,12 +132,20 @@ export function deriveCharacter(c, rules, options) {
     // feats granted by a choice (variant human); owners grows while we scan
     for (const owner of owners) {
         owner.effects.forEach((e, j) => {
+            const ids = c.choices[choiceKey(owner.id, j)] ?? [];
             if (e.k === "featChoice")
-                for (const fid of c.choices[choiceKey(owner.id, j)] ?? [])
+                for (const fid of ids)
                     addFeat(fid);
+            if (e.k === "featureChoice") {
+                const list = cat.features[e.from]?.choice?.options;
+                for (const id of [...new Set(ids)].filter(id => list?.includes(id) && !has(id)).slice(0, e.n)) {
+                    const cls = cat.features[id]?.class ?? "";
+                    addFeature(id, classLevel(cls) ? cls : c.classes[0]?.classId ?? "");
+                }
+            }
         });
     }
-    const effs = activeEffects(owners, c.toggles);
+    const effs = enabledRules(owners, c.toggles);
     const chosen = (o, i) => c.choices[choiceKey(o.id, i)] ?? [];
     const toggles = owners.flatMap((o) => o.effects.filter((e) => e.k === "toggle").map((e) => ({ id: e.id, name: e.name, source: o.name })));
     // ---------- inventory & item effects ----------
@@ -136,29 +158,6 @@ export function deriveCharacter(c, rules, options) {
     const attuned = items.filter((x) => x.item.attuned && x.magic?.attune).length;
     if (attuned > 3)
         warnings.push({ level: "warn", text: `Настроено ${attuned} предметов, а можно не больше 3 (правила настройки, Руководство мастера).` });
-    const activeMagic = items.filter(({ item, magic }) => magic && item.equipped && (!magic.attune || item.attuned));
-    const globalMods = [];
-    for (const { item, base, magic } of activeMagic) {
-        const eff = ITEM_EFFECTS[magic.id];
-        if (!eff)
-            continue;
-        for (const m of eff.mods) {
-            // weapon / armor bonuses stay on the item itself
-            if (m.k === "weapon" || m.k === "weaponExtra" || m.k === "armor")
-                continue;
-            globalMods.push({ mod: m, label: itemName(item, base, magic) });
-        }
-    }
-    for (const { item, base, magic } of items) {
-        if (!item.equipped || !item.stats?.abilityBonuses || (magic?.attune && !item.attuned))
-            continue;
-        for (const ability of ABILITIES) {
-            const v = item.stats.abilityBonuses[ability];
-            if (v)
-                globalMods.push({ mod: { k: "abilityAdd", ability, v, max: 30 }, label: itemName(item, base, magic) });
-        }
-    }
-    const sumMods = (k) => globalMods.filter((g) => g.mod.k === k).map((g) => ({ label: g.label, value: g.mod.v }));
     // ---------- proficiencies ----------
     const profs = new Set();
     const first = c.classes[0];
@@ -247,25 +246,13 @@ export function deriveCharacter(c, rules, options) {
                 value += 4;
             }
         }
-        for (const g of globalMods) {
-            if (g.mod.k === "abilityAdd" && g.mod.ability === a) {
-                const add = Math.max(0, Math.min(g.mod.v, g.mod.max - value));
-                if (add)
-                    parts.push({ label: g.label, value: add });
-                value += add;
-            }
-        }
-        for (const g of globalMods) {
-            if (g.mod.k === "abilitySet" && g.mod.ability === a && g.mod.v > value) {
-                parts.push({ label: `${g.label}: значение ${g.mod.v}`, value: g.mod.v - value });
-                value = g.mod.v;
-            }
-        }
         scores[a] = calc(parts);
     }
-    const mods = Object.fromEntries(ABILITIES.map((a) => [a, mod(scores[a].value)]));
-    // ---------- proficiency bonus ----------
-    const prof = calc([{ label: `Уровень персонажа ${level}`, value: profByLevel(level) }, ...sumMods("prof")]);
+    const view = reading(c, cat, Object.fromEntries(ABILITIES.map(a => [a, scores[a].value])), profs, expertise, () => effs("ac").map(({ o, e }) => ({ label: o.name, value: evalExpr(e.value, { level }) })), options?.previous);
+    for (const a of ABILITIES)
+        scores[a] = view.read(stats.score(bookAbilities[a]), scores[a].parts);
+    const mods = Object.fromEntries(ABILITIES.map(a => [a, mod(scores[a].value)]));
+    const prof = view.read(stats.prof, n => [{ label: "Уровень " + level, value: n }]);
     const pb = prof.value;
     // expression variables for an effect owner
     const varsFor = (o) => {
@@ -285,246 +272,78 @@ export function deriveCharacter(c, rules, options) {
             return 0;
         }
     };
-    const effParts = (list) => list.map(({ o, e }) => ({ label: o.name, value: ev(o, e.value) }));
-    // ---------- saves ----------
-    const saveProfs = new Set(first ? cat.classes[first.classId]?.saves ?? [] : []);
-    if (has("diamond-soul"))
-        ABILITIES.forEach((a) => saveProfs.add(a));
-    if (has("slippery-mind"))
-        saveProfs.add("wis");
-    for (const { e } of effs("saveProf"))
-        e.abilities.forEach((a) => saveProfs.add(a));
-    for (const { o, e, i } of effs("abilityChoice"))
-        if (e.saveProf)
-            chosen(o, i).forEach((a) => saveProfs.add(a));
-    const auraOfProtection = has("aura-of-protection") ? Math.max(1, mods.cha) : 0;
-    const saves = {};
-    for (const a of ABILITIES) {
-        const parts = [{ label: `Модификатор ${SHORT[a]}`, value: mods[a] }];
-        if (saveProfs.has(a))
-            parts.push({ label: "Бонус мастерства", value: pb });
-        parts.push(...sumMods("save"));
-        parts.push(...effParts(effs("save").filter(({ e }) => !e.abilities || e.abilities.includes(a))));
-        if (auraOfProtection)
-            parts.push({ label: "Аура защиты (сам паладин)", value: auraOfProtection });
-        saves[a] = { calc: calc(parts), prof: saveProfs.has(a) };
-    }
-    // Death saves have no ability modifier. General save bonuses and Diamond Soul still apply;
-    // the paladin's own aura requires consciousness, so cannot assist their death saves.
-    const deathSave = calc([
-        { label: "Базовое значение", value: 0 },
-        ...(has("diamond-soul") ? [{ label: "Бонус мастерства (Алмазная душа)", value: pb }] : []),
-        ...sumMods("save"),
-        ...effParts(effs("save").filter(({ e }) => !e.abilities)),
-    ]);
-    // ---------- checks & skills ----------
-    const jackOfAllTrades = has("jack-of-all-trades");
-    const remarkableAthlete = has("remarkable-athlete");
-    const halfFor = (a) => {
-        if (remarkableAthlete && (a === "str" || a === "dex" || a === "con"))
-            return { label: "Выдающийся атлет (½ мастерства, вверх)", value: Math.ceil(pb / 2) };
-        if (jackOfAllTrades)
-            return { label: "Мастер на все руки (½ мастерства)", value: Math.floor(pb / 2) };
-        return null;
-    };
-    const checkBonus = {};
-    for (const a of ABILITIES) {
-        const half = halfFor(a);
-        checkBonus[a] = calc([
-            { label: `Модификатор ${SHORT[a]}`, value: mods[a] }, ...(half ? [half] : []), ...sumMods("check"),
-            ...effParts(effs("check").filter(({ e }) => !e.skills && (!e.abilities || e.abilities.includes(a)))),
-        ]);
-    }
+    // Из одной записи получаются и видимое число, и строки его расчёта.
+    const saves = {}, checkBonus = {};
     const skills = {};
-    for (const s of cat.ref.skills) {
-        const a = s.ability;
-        const isProf = profs.has(`skill-${s.id}`);
-        const isExpert = isProf && expertise.has(s.id);
-        const parts = [{ label: `Модификатор ${SHORT[a]}`, value: mods[a] }];
-        let level = "none";
-        if (isExpert) {
-            parts.push({ label: "Компетентность (×2 мастерства)", value: pb * 2 });
-            level = "expert";
-        }
-        else if (isProf) {
-            parts.push({ label: "Бонус мастерства", value: pb });
-            level = "prof";
-        }
-        else {
-            const half = halfFor(a);
-            if (half) {
-                parts.push(half);
-                level = "half";
-            }
-        }
-        parts.push(...sumMods("check"));
-        parts.push(...effParts(effs("check").filter(({ e }) => (e.skills ? e.skills.includes(s.id) : !e.abilities || e.abilities.includes(a)))));
-        skills[s.id] = { calc: calc(parts), prof: level, ability: a };
+    // PHB 174, 179. Модификатор характеристики, затем бонус мастерства, обычный или удвоенный.
+    const trained = (a) => (first) => ![0, pb, 2 * pb].includes(first - mods[a]) ? [] : [{ label: `Модификатор ${SHORT[a]}`, value: mods[a] },
+        { label: first - mods[a] === 2 * pb ? "Компетентность" : "Бонус мастерства", value: first - mods[a] }];
+    for (const a of ABILITIES) {
+        const ability = bookAbilities[a];
+        saves[a] = { calc: view.read(stats.save(ability), trained(a)), prof: view.u.trained.includes("save:" + a) };
+        checkBonus[a] = view.read(stats.check(ability), trained(a));
     }
-    const passive = (id, name) => calc([{ label: "Базовое значение", value: 10 }, { label: name, value: skills[id]?.calc.value ?? 0 }]);
-    // ---------- armor class ----------
-    const wornArmor = items.find((x) => x.item.equipped && x.base?.armor && x.base.armor.cat !== "shield");
-    // SRD 5.1 pp. 3, 63–64, 231. A dwarf ignores the speed penalty.
-    // Mithral removes the Strength requirement and Stealth disadvantage.
-    const mithral = wornArmor?.magic?.id === "mithral-armor";
-    const requiredStrength = wornArmor?.base?.armor?.str;
-    const armorSlows = !!requiredStrength && !mithral && c.raceId !== "dwarf" && scores.str.value < requiredStrength;
-    const wornShield = items.find((x) => x.item.equipped && x.base?.armor?.cat === "shield");
-    const itemArmorBonus = (x) => x?.magic && (!x.magic.attune || x.item.attuned)
-        ? (ITEM_EFFECTS[x.magic.id]?.mods ?? []).filter((m) => m.k === "armor").reduce((s, m) => s + m.v, 0)
-        : 0;
-    let acParts;
-    let acNote = null;
+    for (const s of cat.ref.skills) {
+        const skill = { kind: "skill", id: s.id, name: s.name, ability: bookAbilities[s.ability] };
+        const result = view.read(stats.check(skill), trained(s.ability));
+        const rank = expertise.has(s.id) ? "expert" : view.u.trained.includes(s.id) ? "prof" :
+            result.half ? "half" : "none";
+        skills[s.id] = { calc: result, prof: rank, ability: s.ability };
+    }
+    // PHB 175. 10 и все прибавки проверки, за преимущество или помеху ещё 5.
+    const passiveParts = (id) => (first) => {
+        const value = skills[id]?.calc.value;
+        // В чужом наборе правил такого навыка может не быть: число остаётся одной строкой.
+        if (value === undefined)
+            return [{ label: "Базовое значение", value: first }];
+        return [{ label: "Базовое значение", value: 10 }, { label: cat.ref.skills.find(s => s.id === id)?.name ?? "Проверка", value },
+            { label: first > 10 + value ? "Преимущество" : "Помеха", value: first - 10 - value }];
+    };
+    const deathSave = view.read(stats.death);
+    const armored = items.find(x => x.item.equipped && x.base?.armor && x.base.armor.cat !== "shield");
+    const ac = view.read(stats.ac, () => {
+        // PHB 144. Доспех или 10, Ловкость в пределах доспеха и собственные прибавки вещей.
+        const worn = armored?.base?.armor, base = worn?.base ?? 10;
+        const dex = worn && !worn.dex ? 0 : Math.min(mods.dex, worn?.max ?? mods.dex);
+        const own = items.filter(x => x.item.equipped && x.item.stats?.acBonus)
+            .map(x => ({ label: itemName(x.item, x.base, x.magic), value: x.item.stats.acBonus }));
+        return [{ label: armored ? itemName(armored.item, armored.base, armored.magic) : "Базовое значение", value: base },
+            { label: `Модификатор ${SHORT.dex}`, value: dex }, ...own];
+    });
+    const initiative = view.read(stats.initiative, () => [{ label: `Модификатор ${SHORT.dex}`, value: mods.dex }]);
+    const speed = view.read(statSpeed("walk"), n => [{ label: subrace?.name ?? race?.name ?? "Базовое значение", value: n }]);
+    const walkBeforeExhaustion = view.beforeFatigue(statSpeed("walk"), speed.value);
+    const otherSpeeds = {};
+    for (const way of ["swim", "climb", "fly", "burrow", "hover"]) {
+        const current = view.read(statSpeed(way)).value;
+        if (current > 0)
+            otherSpeeds[way] = current;
+    }
+    if (hasTrait(WINGS) && c.turn?.revelation?.form === WINGS)
+        otherSpeeds.fly = Math.max(otherSpeeds.fly ?? 0, speed.value);
+    const { hpMax, hpBeforeExhaustion, hitDice } = view;
+    const wornArmor = items.find(x => x.item.equipped && x.base?.armor && x.base.armor.cat !== "shield");
+    const wornShield = items.find(x => x.item.equipped && x.base?.armor?.cat === "shield");
+    const untrained = untrainedArmor(view.world, view.u);
+    const acNote = wornShield && has("monk-unarmored-defense") ? "Защита без доспехов монаха не работает со щитом." : null;
     if (wornArmor) {
         const ar = wornArmor.base.armor;
-        acParts = [{ label: itemName(wornArmor.item, wornArmor.base, wornArmor.magic), value: ar.base }];
-        if (ar.dex) {
-            const d = ar.max != null ? Math.min(mods.dex, ar.max) : mods.dex;
-            acParts.push({ label: ar.max != null ? `ЛОВ (не больше +${ar.max})` : "Модификатор ЛОВ", value: d });
+        const copy = view.u.items.find(i => i.id === wornArmor.item.uid);
+        if (untrained.some(i => i.id === wornArmor.item.uid))
+            warnings.push({ level: "warn", text: "Нет владения · " + wornArmor.base.name });
+        if (view.slower)
+            warnings.push({ level: "warn", text: wornArmor.base.name + " · СИЛ " + ar.str });
+        if (copy?.armor?.stealth && !view.quiet) {
+            warnings.push({ level: "note", text: wornArmor.base.name + " · Скрытность с помехой" });
         }
-        const mb = itemArmorBonus(wornArmor);
-        if (mb)
-            acParts.push({ label: "Магия доспеха", value: mb });
-        if (has("fighter-fighting-style-defense") || has("fighting-style-defense") || has("ranger-fighting-style-defense"))
-            acParts.push({ label: "Боевой стиль: Оборона", value: 1 });
-        const armorProf = profs.has(`${ar.cat}-armor`) || profs.has("all-armor");
-        if (!armorProf)
-            warnings.push({ level: "warn", text: `Нет владения доспехом «${wornArmor.base.name}»: помеха на проверки, спасброски и атаки СИЛ и ЛОВ, нельзя накладывать заклинания.` });
-        if (armorSlows)
-            warnings.push({ level: "warn", text: `Для доспеха «${wornArmor.base.name}» нужна СИЛ ${ar.str}: скорость уменьшена на 10 футов.` });
-        if (ar.stealth && !mithral)
-            warnings.push({ level: "note", text: `Доспех «${wornArmor.base.name}» даёт помеху на проверки Ловкости (Скрытность).` });
-    }
-    else {
-        // unarmored options: take the best one the character qualifies for
-        const options = [
-            { label: "Без доспеха", parts: [{ label: "Без доспеха", value: 10 }, { label: "Модификатор ЛОВ", value: mods.dex }], shieldOk: true },
-        ];
-        if (has("barbarian-unarmored-defense"))
-            options.push({ label: "Защита без доспехов (варвар)", shieldOk: true, parts: [{ label: "Защита без доспехов", value: 10 }, { label: "Модификатор ЛОВ", value: mods.dex }, { label: "Модификатор ТЕЛ", value: mods.con }] });
-        if (has("monk-unarmored-defense"))
-            options.push({ label: "Защита без доспехов (монах)", shieldOk: false, parts: [{ label: "Защита без доспехов", value: 10 }, { label: "Модификатор ЛОВ", value: mods.dex }, { label: "Модификатор МДР", value: mods.wis }] });
-        if (has("draconic-resilience"))
-            options.push({ label: "Драконья устойчивость", shieldOk: true, parts: [{ label: "Драконья устойчивость", value: 13 }, { label: "Модификатор ЛОВ", value: mods.dex }] });
-        for (const g of globalMods)
-            if (g.mod.k === "acBase")
-                options.push({ label: g.label, shieldOk: true, parts: [{ label: g.label, value: g.mod.base }, { label: "Модификатор ЛОВ", value: mods.dex }] });
-        for (const { o, e } of effs("acBase"))
-            options.push({ label: e.label, shieldOk: e.shield, parts: [{ label: e.label, value: ev(o, e.base) }, ...e.abilities.map((a) => ({ label: `Модификатор ${SHORT[a]}`, value: mods[a] }))] });
-        const usable = options.filter((o) => o.shieldOk || !wornShield);
-        const best = usable.reduce((a, b) => (calc(b.parts).value > calc(a.parts).value ? b : a));
-        acParts = best.parts;
-        if (options.length > usable.length)
-            acNote = "Защита без доспехов монаха не работает со щитом.";
     }
     if (wornShield) {
-        acParts.push({ label: itemName(wornShield.item, wornShield.base, wornShield.magic), value: wornShield.base.armor.base });
-        const mb = itemArmorBonus(wornShield);
-        if (mb)
-            acParts.push({ label: "Магия щита", value: mb });
-        if (!profs.has("shields"))
-            warnings.push({ level: "warn", text: "Нет владения щитами: помеха на проверки, спасброски и атаки СИЛ и ЛОВ, нельзя накладывать заклинания." });
+        if (untrained.some(i => i.id === wornShield.item.uid))
+            warnings.push({ level: "warn", text: "Нет владения · " + wornShield.base.name });
     }
-    for (const g of globalMods) {
-        if (g.mod.k !== "ac")
-            continue;
-        if (g.mod.when === "noArmorNoShield" && (wornArmor || wornShield))
-            continue;
-        acParts.push({ label: g.label, value: g.mod.v });
-    }
-    for (const { o, e } of effs("ac")) {
-        if ((e.armor === "none" && wornArmor) || (e.armor === "armored" && !wornArmor))
-            continue;
-        acParts.push({ label: o.name, value: ev(o, e.value) });
-    }
-    for (const x of items) {
-        const value = x.item.stats?.acBonus;
-        if (!value || !x.item.equipped || (x.magic?.attune && !x.item.attuned))
-            continue;
-        if (x.base?.armor && x !== wornArmor && x !== wornShield)
-            continue;
-        acParts.push({ label: itemName(x.item, x.base, x.magic), value });
-    }
-    const ac = calc(acParts);
-    // ---------- initiative ----------
-    const initiative = calc([...checkBonus.dex.parts, ...effParts(effs("initiative"))]);
-    // ---------- speed ----------
-    const heavy = wornArmor?.base?.armor?.cat === "heavy";
-    const armorOk = (cond) => cond === "none" ? !wornArmor : cond === "notHeavy" ? !heavy : true;
-    const walkSet = effs("speed").find(({ e }) => e.set && (e.mode ?? "walk") === "walk" && armorOk(e.armor));
-    const speedParts = walkSet
-        ? [{ label: walkSet.o.name, value: ev(walkSet.o, walkSet.e.value) }]
-        : [{ label: subrace?.speed ? subrace.name : race ? `${race.name}` : "Раса", value: subrace?.speed ?? race?.speed ?? 30 }];
-    for (const { o, e } of effs("speed"))
-        if (!e.set && (e.mode ?? "walk") === "walk" && armorOk(e.armor))
-            speedParts.push({ label: o.name, value: ev(o, e.value) });
-    const otherSpeeds = {};
-    for (const { o, e } of effs("speed")) {
-        const m = e.mode ?? "walk";
-        if (m === "walk" || !armorOk(e.armor))
-            continue;
-        // EEPC p. 5. Only racial flight is lost, not flight from another source.
-        if (!legacyRace && o.id === "aarakocra-flight" && m === "fly" && (heavy || wornArmor?.base?.armor?.cat === "medium"))
-            continue;
-        // "equal to your walking speed" is written as value "walk" -> not supported; numbers only
-        otherSpeeds[m] = e.set ? ev(o, e.value) : (otherSpeeds[m] ?? 0) + ev(o, e.value);
-    }
-    if (has("fast-movement") && !heavy)
-        speedParts.push({ label: "Быстрое передвижение", value: 10 });
-    if (classLevel("monk") >= 2 && !wornArmor && !wornShield) {
-        const lv = cat.classes.monk?.levels[classLevel("monk") - 1];
-        const v = lv?.cs?.unarmored_movement ?? 0;
-        if (v)
-            speedParts.push({ label: "Движение без доспехов", value: v });
-    }
-    if (armorSlows)
-        speedParts.push({ label: "Тяжёлый доспех без нужной СИЛ", value: -10 });
-    const walkBeforeExhaustion = speedParts.reduce((s, p) => s + p.value, 0);
-    const walking = speedAfterExhaustion(walkBeforeExhaustion, c.exhaustion);
-    if (c.exhaustion >= 2)
-        speedParts.push({
-            label: c.exhaustion >= 5 ? "Истощение 5" : "Истощение 2+: скорость вдвое меньше", value: walking - walkBeforeExhaustion,
-        });
-    const speed = calc(speedParts);
-    if (hasTrait(WINGS) && c.turn?.revelation?.form === WINGS) {
-        otherSpeeds.fly = Math.max(otherSpeeds.fly ?? 0, speed.value);
-    }
-    // ---------- hit points ----------
-    const { gains, hpMinimum, hitDice } = hitPointGains(c, cat, mods.con);
-    const hpParts = gains.map(({ name, level, die, sum }) => ({
-        label: `${name} ${level} (к${die})`, value: sum,
-    }));
-    hpParts.push({ label: `ТЕЛ ${mods.con >= 0 ? "+" : ""}${mods.con} × ${level}`, value: mods.con * level });
-    if (hpMinimum)
-        hpParts.push({ label: "Минимум 1 хит за повышение уровня", value: hpMinimum });
-    if (hasTrait("dwarven-toughness"))
-        hpParts.push({ label: "Дварфийская выдержка", value: level });
-    if (has("draconic-resilience"))
-        hpParts.push({ label: "Драконья устойчивость", value: classLevel("sorcerer") });
-    for (const { o, e } of effs("hp")) {
-        // per level: class level for class features, character level for race / feats
-        const per = e.perLevel != null ? ev(o, e.perLevel) * (o.classId ? classLevel(o.classId) : level) : 0;
-        const v = per + (e.flat != null ? ev(o, e.flat) : 0);
-        if (v)
-            hpParts.push({ label: o.name, value: v });
-    }
-    let hpMax = calc(hpParts);
-    if (c.hp.maxOverride != null)
-        hpMax = calc([{ label: "Задано вручную", value: c.hp.maxOverride }]);
-    const hpBeforeExhaustion = hpMax.value;
-    if (c.exhaustion >= 4)
-        hpMax = calc([...hpMax.parts, { label: "Истощение 4: максимум хитов вдвое меньше", value: -Math.ceil(hpMax.value / 2) }]);
-    // ---------- spellcasting ----------
-    const spellAttackItems = sumMods("spellAttack");
-    const spellDcItems = sumMods("spellDc");
-    const castDc = (a, classId) => calc([
-        { label: "Базовое значение", value: 8 }, { label: "Бонус мастерства", value: pb }, { label: `Модификатор ${SHORT[a]}`, value: mods[a] }, ...spellDcItems,
-        ...effParts(effs("spellDc").filter(({ e }) => !e.classId || e.classId === classId)),
-    ]);
-    const castAttack = (a, classId) => calc([
-        { label: "Бонус мастерства", value: pb }, { label: `Модификатор ${SHORT[a]}`, value: mods[a] }, ...spellAttackItems,
-        ...effParts(effs("spellAttack").filter(({ e }) => !e.classId || e.classId === classId)),
-    ]);
+    const darkvision = amount(seed(view.world, view.u.id), of("darkvision"));
+    const castDc = (a, _classId) => view.casting(stats.spellDc, a);
+    const castAttack = (a, _classId) => view.casting(stats.spellAttack, a);
     const casting = [];
     for (const e of c.classes) {
         const cls = cat.classes[e.classId];
@@ -615,14 +434,17 @@ export function deriveCharacter(c, rules, options) {
             if (g.book)
                 continue;
             for (const id of ids) {
-                racialSpells.push({ spellId: id, classId: casterId, note: feature.name + (g.arcanum ? " · раз за продолжительный отдых без ячейки" : ""),
+                racialSpells.push({ spellId: id, classId: casterId, note: feature.name + (g.arcanum ? " · раз за долгий отдых без ячейки" : ""),
                     ritualOnly: g.ritualOnly, fixedSlot: g.arcanum ? g.min : undefined, resourceId: g.arcanum ? usesResourceId(feature.id, 0) : undefined });
             }
         }
     }
-    for (const { o, e } of effs("spells")) {
-        // a class feature's bonus spells use that class's ability unless the book names one
-        const ability = e.ability ?? (o.classId ? cat.classes[o.classId]?.casting?.ability : undefined) ?? "int";
+    const named = effs("spellChoice").map(({ o, e, i }) => ({ o, e: { ...e, k: "spells", uses: "longRest",
+            spells: chosen(o, i).filter(id => cat.spells[id] && fitsSpellChoice(e, cat.spells[id])).slice(0, e.n).map(spell => ({ spell, level: 1 })) } }));
+    for (const { o, e } of [...effs("spells"), ...named]) {
+        // the ability this very owner has raised; a class feature's bonus spells use that class's ability unless the book names one
+        const raised = e.raised ? chosen(o, o.effects.findIndex(x => x.k === "abilityChoice"))[0] : undefined;
+        const ability = raised ?? e.ability ?? (o.classId ? cat.classes[o.classId]?.casting?.ability : undefined) ?? "int";
         const casterId = `owner:${o.id}`;
         raceCaster(ability, o.name, casterId);
         for (const s of e.spells) {
@@ -631,14 +453,16 @@ export function deriveCharacter(c, rules, options) {
             const sp = cat.spells[s.spell];
             const uses = e.uses ?? "longRest";
             const limited = Boolean(sp && sp.level > 0 && uses === "longRest");
-            const how = uses === "ritual" ? "только как ритуал" : uses === "slots" ? "тратит ячейку" : limited ? "раз в продолжительный отдых без ячейки" : "";
+            const how = uses === "ritual" ? "только как ритуал" : uses === "slots" ? "тратит ячейку" : limited ? "раз в долгий отдых без ячейки" : "";
             racialSpells.push({
                 spellId: s.spell,
                 classId: casterId,
                 note: [o.name, e.note, sp?.level ? how : ""].filter(Boolean).join(": "),
                 fixedSlot: limited ? sp?.level : undefined,
-                resourceId: limited ? `${o.id}:${s.spell}` : undefined,
+                resourceId: !limited ? undefined : `${o.id}:${s.spell}`,
             });
+            if (limited && e.slots && (slots.some((n, k) => n > 0 && k + 1 >= sp.level) || (pact?.level ?? 0) >= sp.level))
+                racialSpells.push({ spellId: s.spell, classId: casterId, note: [o.name, "тратит ячейку"].join(": ") });
         }
     }
     if (hasTrait("high-elf-cantrip")) {
@@ -652,9 +476,9 @@ export function deriveCharacter(c, rules, options) {
         raceCaster("cha", "Дьявольское наследие");
         racialSpells.push({ spellId: "thaumaturgy", note: "Дьявольское наследие" });
         if (level >= 3)
-            racialSpells.push({ spellId: "hellish-rebuke", note: "Дьявольское наследие: раз в продолжительный отдых, как заклинание 2 уровня", fixedSlot: 2, resourceId: "infernal-hellish-rebuke" });
+            racialSpells.push({ spellId: "hellish-rebuke", note: "Дьявольское наследие: раз в долгий отдых, как заклинание 2 уровня", fixedSlot: 2, resourceId: "infernal-hellish-rebuke" });
         if (level >= 5)
-            racialSpells.push({ spellId: "darkness", note: "Дьявольское наследие: раз в продолжительный отдых", fixedSlot: 2, resourceId: "infernal-darkness" });
+            racialSpells.push({ spellId: "darkness", note: "Дьявольское наследие: раз в долгий отдых", fixedSlot: 2, resourceId: "infernal-darkness" });
     }
     // ---------- resources ----------
     const resources = [];
@@ -697,7 +521,7 @@ export function deriveCharacter(c, rules, options) {
     if (hasTrait("breath-weapon"))
         res({ id: "breath-weapon", name: "Оружие дыхания", max: 1, reset: "short" });
     for (const rs of racialSpells)
-        if (rs.resourceId)
+        if (rs.resourceId && !resources.some(r => r.id === rs.resourceId))
             res({ id: rs.resourceId, name: cat.spells[rs.spellId]?.name ?? rs.spellId, max: 1, reset: "long", note: rs.note });
     if (has("signature-spell"))
         for (const id of pickedGrants(c, grantedChoices(cat.features["signature-spell"], cat)[0], cat)) {
@@ -711,47 +535,9 @@ export function deriveCharacter(c, rules, options) {
         const die = dieAt(e.die, clevel);
         res({ id: e.id, name: e.name, max: Math.max(0, Math.floor(ev(o, e.max))), reset: e.reset, die: die ? die.replace("d", "к") : undefined, note: e.note });
     }
-    // ability cards with their own uses ("once per short rest") get a counter too
-    const actOwners = [
-        ...features.map((af) => ({ key: af.feature.id, name: af.feature.name, classId: af.classId })),
-        ...traits.map((t) => ({ key: `trait:${t.id}`, name: t.name })),
-        ...feats.map((f) => ({ key: `feat:${f.id}`, name: f.name })),
-    ];
-    // template variables: base expression vars + every class's level + class table numbers
-    const actVarsCommon = { ...varsFor(), walk: speed.value };
-    for (const id of Object.keys(cat.classes)) {
-        actVarsCommon[`lvl.${id}`] = classLevel(id);
-        const flat = (o, path) => {
-            if (typeof o === "number")
-                actVarsCommon[path] = o;
-            else if (typeof o === "boolean")
-                actVarsCommon[path] = o ? 1 : 0;
-            else if (o && typeof o === "object" && !Array.isArray(o))
-                for (const [k, v] of Object.entries(o))
-                    if (!/\d/.test(k))
-                        flat(v, `${path}.${k}`);
-        };
-        flat(cs(id), `cs.${id}`);
-    }
-    const actVarsBase = (classId) => ({ ...actVarsCommon, clevel: classId ? classLevel(classId) : level });
-    for (const ow of actOwners) {
-        const d = acts[ow.key];
-        (d ? (Array.isArray(d) ? d : [d]) : []).forEach((def, i) => {
-            if (!def.uses)
-                return;
-            const id = usesResourceId(ow.key, i);
-            if (resources.some((r) => r.id === id))
-                return;
-            let max = 0;
-            try {
-                max = Math.max(0, Math.floor(evalExpr(def.uses.max, actVarsBase(ow.classId))));
-            }
-            catch {
-                max = 0;
-            }
-            if (max > 0)
-                res({ id, name: def.name ?? ow.name, max, reset: def.uses.reset });
-        });
+    for (const source of sheetStocks(view.world, view.u, resources)) {
+        if (!resources.some(r => r.id === source.id))
+            res(source);
     }
     const dcs = effs("dc").map(({ o, e }) => ({ name: e.name, source: o.name, calc: calc([{ label: e.name, value: ev(o, e.value) }]) }));
     // Dragonborn breath weapon: "DC = 8 + your Constitution modifier + your proficiency bonus.
@@ -772,190 +558,11 @@ export function deriveCharacter(c, rules, options) {
     if (hasTrait("relentless-endurance"))
         res({ id: "relentless-endurance", name: "Непоколебимая стойкость", max: 1, reset: "long" });
     // ---------- attacks ----------
-    // PHB Extra Attack: fighter 2/3/4 attacks at 5/11/20, other classes and subclasses one extra;
-    // Thirsting Blade (pact of the blade) is the warlock's
-    const attacksPerAction = 1 +
-        Math.max(classLevel("fighter") ? cs("fighter").extra_attacks ?? 0 : 0, features.some((af) => /(^|-)extra-attack(-\d)?$/.test(af.feature.id) && af.classId !== "fighter") || has("eldritch-invocation-thirsting-blade") ? 1 : 0);
-    let critFrom = Math.min(20, ...effs("critFrom").map(({ e }) => e.value));
-    if (has("improved-critical"))
-        critFrom = Math.min(critFrom, 19);
-    if (has("superior-critical"))
-        critFrom = Math.min(critFrom, 18);
-    const raging = Boolean(c.toggles.rage) && classLevel("barbarian") > 0;
-    const rageDamage = raging ? cs("barbarian").rage_damage_bonus ?? 0 : 0;
-    const archery = has("fighter-fighting-style-archery") || has("ranger-fighting-style-archery");
-    const dueling = has("fighter-fighting-style-dueling") || has("fighting-style-dueling") || has("ranger-fighting-style-dueling");
-    const twf = has("fighter-fighting-style-two-weapon-fighting") || has("ranger-fighting-style-two-weapon-fighting");
-    const monkLevel = classLevel("monk");
-    // PHB Martial Arts: "while you are unarmed or wielding only monk weapons and you aren't wearing armor or wielding a shield"
-    const martialBlocked = monkLevel > 0 && Boolean(wornArmor || wornShield);
-    const martialDie = monkLevel && !martialBlocked ? cs("monk").martial_arts?.dice_value ?? 4 : null;
-    // PHB Tavern Brawler: "your unarmed strike uses a d4 for damage"
-    const brawler = feats.some((f) => f.id === "tavern-brawler");
-    const sa = classLevel("rogue") ? cs("rogue").sneak_attack : null;
-    const sneakAttack = sa ? `${sa.dice_count}к${sa.dice_value}` : null;
-    const heldWeapons = items.filter((x) => x.item.equipped && x.base?.weapon);
-    const isMonkWeapon = (w) => w.id === "shortsword" || (w.weapon.cat === "simple" && w.weapon.range === "melee" && !w.weapon.props.includes("two-handed") && !w.weapon.props.includes("heavy"));
-    const attacks = [];
-    for (const x of heldWeapons) {
-        const w = x.base;
-        const wd = w.weapon;
-        const magicOn = x.magic && (!x.magic.attune || x.item.attuned);
-        const eff = magicOn ? ITEM_EFFECTS[x.magic.id] : undefined;
-        const magicBonus = (eff?.mods ?? []).filter((m) => m.k === "weapon").reduce((s, m) => s + m.v, 0);
-        const stats = x.item.stats;
-        const active = !x.magic?.attune || x.item.attuned;
-        const { attackBonus, damageBonus, magical, extraDamage } = weaponModifiers(stats, active, !!magicOn, magicBonus);
-        const extra = [];
-        for (const m of eff?.mods ?? []) {
-            if (m.k === "weaponExtra")
-                extra.push({ dice: m.dice.replace("d", "к"), type: m.type, when: m.when });
-        }
-        for (const part of extraDamage) {
-            extra.push({ dice: formatDice(parseDice(part.dice)), type: part.type });
-        }
-        const finesse = wd.props.includes("finesse") || x.magic?.id === "sun-blade";
-        const monkOk = martialDie != null && isMonkWeapon(w);
-        let ability = wd.range === "ranged" ? "dex" : "str";
-        if ((finesse || monkOk) && mods.dex > mods[ability])
-            ability = "dex";
-        // e.g. Hex Warrior: "you can use your Charisma modifier instead of Strength or Dexterity"
-        for (const { e } of effs("attackAbility"))
-            if (mods[e.ability] > mods[ability])
-                ability = e.ability;
-        if (stats?.ability)
-            ability = stats.ability;
-        const rangeOk = (r) => !r || r === wd.range;
-        const proficient = profs.has(`${wd.cat}-weapons`) || profs.has(`${w.id}s`) || profs.has(w.id) || (x.magic?.id === "sun-blade" && (profs.has("longswords") || profs.has("shortswords")));
-        const toHit = calc([
-            { label: `Модификатор ${SHORT[ability]}`, value: mods[ability] },
-            ...(proficient ? [{ label: "Бонус мастерства", value: pb }] : []),
-            ...(attackBonus ? [{ label: magical ? "Магическое оружие" : "Бонус оружия", value: attackBonus }] : []),
-            ...(archery && wd.range === "ranged" ? [{ label: "Боевой стиль: Стрельба", value: 2 }] : []),
-            ...effParts(effs("weaponAttack").filter(({ e }) => rangeOk(e.range))),
-        ]);
-        // versatile in two hands — impossible while a shield is on the arm
-        const twoHands = Boolean(x.item.twoHanded && wd.twoHanded && !wornShield);
-        const die = weaponDie((twoHands && wd.twoHanded) || wd.dice || "1", monkOk ? martialDie : null, !!(twoHands ? stats?.twoHanded : stats?.dice));
-        const dmgParts = [`${formatDice(parseDice(die))} (${w.name})`];
-        let dmg = parseDice(die);
-        const offHand = Boolean(x.item.offHand);
-        const abilityDmg = weaponAbilityDamage(mods[ability], offHand, twf);
-        if (abilityDmg) {
-            dmg = add(dmg, flat(abilityDmg));
-            dmgParts.push(`${abilityDmg > 0 ? "+" : "−"}${Math.abs(abilityDmg)} (${SHORT[ability]})`);
-        }
-        if (damageBonus) {
-            dmg = add(dmg, flat(damageBonus));
-            dmgParts.push(`${formatMod(damageBonus)} (${magical ? "магия" : "оружие"})`);
-        }
-        // Dueling: "a melee weapon in one hand and no other weapons". A bow ticked only so that its attack
-        // shows up is slung on the back between shots, so only other melee weapons cancel the bonus.
-        const otherWeaponHeld = heldWeapons.some((h) => h !== x && h.base.weapon.range === "melee");
-        if (dueling && wd.range === "melee" && !twoHands && !wd.props.includes("two-handed") && !otherWeaponHeld) {
-            dmg = add(dmg, flat(2));
-            dmgParts.push("+2 (Дуэлянт)");
-        }
-        for (const { o, e } of effs("weaponDamage")) {
-            if (!rangeOk(e.range))
-                continue;
-            const v = ev(o, e.value);
-            if (!v)
-                continue;
-            dmg = add(dmg, flat(v));
-            dmgParts.push(`${v > 0 ? "+" : "−"}${Math.abs(v)} (${o.name})`);
-        }
-        for (const { o, e } of effs("weaponExtra"))
-            if (rangeOk(e.range))
-                extra.push({ dice: e.dice.replace("d", "к"), type: e.type, when: `${o.name}: ${e.note}` });
-        if (rageDamage && ability === "str" && wd.range === "melee") {
-            dmg = add(dmg, flat(rageDamage));
-            dmgParts.push(`+${rageDamage} (ярость)`);
-        }
-        const notes = [];
-        if (!proficient)
-            notes.push("Нет владения: бонус мастерства не добавляется.");
-        if (offHand)
-            notes.push(twf ? "Вторая рука, стиль «Сражение двумя оружиями»: модификатор добавляется." : "Вторая рука: модификатор к урону не добавляется (если он не отрицательный).");
-        if (sneakAttack && (finesse || wd.range === "ranged"))
-            notes.push(`Скрытая атака: +${sneakAttack} при попадании раз в ход. Нужно преимущество на бросок атаки либо другой дееспособный враг цели в пределах 5 футов от неё при отсутствии помехи на бросок.`);
-        if (has("divine-smite") && wd.range === "melee")
-            notes.push("Божественная кара: при попадании по существу рукопашной атакой оружием можно потратить ячейку. Урон излучением: 2к8 за ячейку 1 уровня и ещё 1к8 за каждый уровень выше, до 5к8. По нежити и исчадиям ещё 1к8, до 6к8.");
-        if (has("improved-divine-smite") && wd.range === "melee")
-            extra.push({ dice: "1к8", type: "radiant", when: "Улучшенная божественная кара, каждое попадание" });
-        if (has("divine-strike"))
-            extra.push({ dice: classLevel("cleric") >= 14 ? "2к8" : "1к8", type: "radiant", when: "Божественный удар, раз в ход" });
-        if (c.concentration === "hunters-mark")
-            extra.push({ dice: "1к6", type: wd.type ?? "", when: "Метка охотника, по отмеченной цели" });
-        if (has("fighting-style-great-weapon-fighting") || has("fighter-fighting-style-great-weapon-fighting")) {
-            if (wd.range === "melee" && (wd.props.includes("two-handed") || twoHands)) {
-                notes.push("Сражение большим оружием: при атаке рукопашным оружием, которое держите двумя руками, можете один раз перебросить каждую кость урона оружия, на которой выпало 1 или 2. Используйте новый результат, даже если снова выпало 1 или 2.");
-            }
-        }
-        // PHB 2014 pp. 146–149, 195. Keep machine-readable distances alongside
-        // the label, including both reach and throwing range where applicable.
-        const reach = wd.range === "melee" ? (wd.props.includes("reach") ? 10 : 5) : undefined;
-        const ranged = wd.range === "ranged" ? { normal: wd.normal, ...(wd.long ? { long: wd.long } : {}) } : wd.thrown ?? undefined;
-        const rangedLabel = ranged ? [ranged.normal, ranged.long].filter(Boolean).join("/") + " фт" : "";
-        const range = reach ? `${reach} фт${ranged ? ", метание " + rangedLabel : ""}` : rangedLabel;
-        attacks.push({
-            uid: x.item.uid,
-            name: itemName(x.item, x.base, x.magic),
-            toHit,
-            damage: dmg,
-            damageParts: dmgParts,
-            damageType: stats?.damageType ?? (x.magic?.id === "sun-blade" ? "radiant" : wd.type),
-            extra,
-            ...(extraDamage.length && { extraDamage }),
-            range,
-            reach,
-            ranged,
-            magical,
-            ...(stats?.effect && { itemEffect: stats.effect }),
-            ...(active && stats?.effectDice && { itemEffectDice: parseDice(stats.effectDice) }),
-            props: wd.props.map((p) => cat.ref.weaponProps[p]?.name ?? p),
-            ability,
-            proficient,
-            melee: wd.range === "melee",
-            critFrom,
-            notes,
-        });
-    }
-    // unarmed strike: PHB "1 + your Strength modifier", monks use Martial Arts
-    {
-        const ability = martialDie && mods.dex > mods.str ? "dex" : "str";
-        const die = Math.max(martialDie ?? 0, brawler ? 4 : 0);
-        const base = die ? dice(1, die) : flat(1);
-        let dmg = add(base, flat(mods[ability]));
-        const dieLabel = !die ? "1 (безоружный удар)" : martialDie && martialDie >= die ? `1к${die} (Боевые искусства)` : `1к${die} (Драчун)`;
-        const parts = [dieLabel, `${mods[ability] >= 0 ? "+" : "−"}${Math.abs(mods[ability])} (${SHORT[ability]})`];
-        if (rageDamage && ability === "str") {
-            dmg = add(dmg, flat(rageDamage));
-            parts.push(`+${rageDamage} (ярость)`);
-        }
-        attacks.push({
-            uid: "unarmed",
-            name: "Безоружный удар",
-            toHit: calc([{ label: `Модификатор ${SHORT[ability]}`, value: mods[ability] }, { label: "Бонус мастерства", value: pb }]),
-            damage: dmg,
-            damageParts: parts,
-            damageType: "bludgeoning",
-            extra: [],
-            range: "5 фт",
-            reach: 5,
-            magical: has("ki-empowered-strikes"), // PHB 2014 p. 79
-            props: [],
-            ability,
-            proficient: true,
-            melee: true,
-            critFrom,
-            notes: martialDie
-                ? ["Боевые искусства: если действием «Атака» вы атаковали без оружия или монашеским оружием, в тот же ход можете сделать один безоружный удар бонусным действием."]
-                : martialBlocked
-                    ? ["Боевые искусства не работают в доспехе или со щитом."]
-                    : [],
-        });
-    }
+    const { attacks: arms, attacksPerAction, critFrom } = armRows(view.world, view.u);
+    const attacks = arms.map(a => {
+        const row = items.find(x => x.item.uid === a.uid);
+        return row ? { ...a, name: itemName(row.item, row.base, row.magic) } : a;
+    });
     // ---------- warnings about unfinished choices ----------
     for (const o of owners)
         o.effects.forEach((e, i) => {
@@ -1067,7 +674,7 @@ export function deriveCharacter(c, rules, options) {
     }
     const langIds = new Set([...(race?.languages ?? []), ...c.languages, ...effectLanguages, ...(custom?.languages ?? [])]);
     profNames.languages = [...langIds].map((l) => cat.ref.languages.find((x) => x.id === l)?.name ?? l);
-    return {
+    return bindSheet({
         level,
         prof,
         scores,
@@ -1084,9 +691,9 @@ export function deriveCharacter(c, rules, options) {
         hpMax,
         hpBeforeExhaustion,
         passive: {
-            perception: passive("perception", "Внимательность"),
-            insight: passive("insight", "Проницательность"),
-            investigation: passive("investigation", "Анализ"),
+            perception: view.read(stats.passive(skillBook.perception), passiveParts("perception")),
+            insight: view.read(stats.passive(skillBook.insight), passiveParts("insight")),
+            investigation: view.read(stats.passive(skillBook.investigation), passiveParts("investigation")),
         },
         hitDice,
         casting,
@@ -1110,9 +717,10 @@ export function deriveCharacter(c, rules, options) {
         otherSpeeds,
         // VGM p. 122. The old book effect encodes immunity as resistance.
         // The table recognises the passive immunity card separately.
-        resists: [...new Set(effs("resist").flatMap(({ o, e }) => !legacyRace && o.id === "poison-immunity" ? e.types.filter(t => t !== "poison") : e.types))],
+        resists: [...new Set([...view.resistance, ...effs("resist").flatMap(({ o, e }) => !legacyRace && o.id === "poison-immunity" ? e.types.filter(t => t !== "poison") : e.types)])],
         // same sense from several sources (darkvision 60 / superior 120): keep the longest
-        senses: Object.values(effs("sense").reduce((acc, { e }) => {
+        senses: Object.values([...effs("sense").map(({ e }) => e), ...darkvision ? [{ name: "Тёмное зрение", range: darkvision }] : []]
+            .reduce((acc, e) => {
             const key = e.name.toLowerCase().replace(/превосходное\s+/, "");
             if (!acc[key] || acc[key].range < e.range)
                 acc[key] = { name: e.name, range: e.range };
@@ -1123,12 +731,11 @@ export function deriveCharacter(c, rules, options) {
         expertise: [...expertise],
         effectLanguages,
         spellEffects: [...effs("cantripDamage"), ...effs("spellDamage"), ...effs("healBonus")].map(({ o, e }) => ({ e, owner: o.name, vars: varsFor(o) })),
-        sneakAttack,
-        rageDamage,
         warnings,
-        spellAttackBonusItems: spellAttackItems.reduce((s, p) => s + p.value, 0),
-        spellDcBonusItems: spellDcItems.reduce((s, p) => s + p.value, 0),
+        spellAttackBonusItems: view.fromItems(stats.spellAttack),
+        spellDcBonusItems: view.fromItems(stats.spellDc),
+        maneuverDc: amount(seed(view.world, view.u.id), maneuverDc),
+        songDie: amount(seed(view.world, view.u.id), songOfRestDie, { purpose: "heal", max: true }),
         attacksPerAction,
-        actVars: { ...actVarsCommon, clevel: level, martial: martialDie ?? 0, attacks: attacksPerAction },
-    };
+    }, view.world, view.u.id);
 }

@@ -1,0 +1,250 @@
+/* The map, tokens and what happens over them. The map is dark in both themes. */
+.ui-field { position:relative; flex:none; isolation:isolate; color-scheme:dark; pointer-events:none; user-select:none; -webkit-user-select:none }
+.ui-layer { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none }
+
+/* Cells. */
+.ui-cells { color:var(--ui-map-reach) }
+.ui-cells[data-look="risk"] { color:var(--ui-map-risk) }
+.ui-cells[data-look="jump"] { color:var(--ui-map-jump) }
+.ui-cells[data-look="entry"] { color:var(--mobile-action) }
+.ui-cells[data-look="cover"], .ui-cells[data-look="call"] { color:var(--ui-map-bush) }
+.ui-cells[data-look="hazard"] { color:var(--ui-danger) }
+.ui-cells-body { fill:color-mix(in srgb,currentColor 11%,transparent); stroke:color-mix(in srgb,currentColor 32%,transparent) }
+.ui-cells-sign { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:.8 }
+.ui-cells[data-look="entry"] .ui-cells-body, .ui-cells[data-look="hazard"] .ui-cells-body { fill:color-mix(in srgb,currentColor 20%,transparent) }
+.ui-cells[data-look="cover"] .ui-cells-body { stroke-dasharray:5 4 }
+.ui-cells[data-look="call"] .ui-cells-body { fill:color-mix(in srgb,currentColor 27%,transparent); stroke:currentColor; stroke-width:2; stroke-dasharray:5 4 }
+
+/* An area, a reach and a route: a dark shade of its own colour under a light line is seen on any map. */
+.ui-area { color:var(--ui-map-area) }
+.ui-area[data-good] { color:var(--mobile-positive) }
+.ui-area-cells { fill:color-mix(in srgb,currentColor 22%,transparent); stroke:color-mix(in srgb,currentColor 34%,transparent) }
+.ui-area-under, .ui-reach-under, .ui-route-under { fill:none; stroke:color-mix(in srgb,color-mix(in srgb,currentColor 38%,var(--ui-panel-deep)) 85%,transparent); stroke-width:5; stroke-linejoin:round }
+.ui-area-line { fill:color-mix(in srgb,currentColor 11%,transparent); stroke:currentColor; stroke-width:2.5; stroke-linejoin:round }
+/* The way it turns: an arc with two arrows beyond its far end. */
+.ui-area-turn { fill:none; stroke:var(--mobile-ink); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round }
+.ui-area-turn[data-under] { stroke:var(--ui-shade); stroke-width:7 }
+.ui-area[data-draft] .ui-area-line { stroke-dasharray:9 7 }
+.ui-reach circle { fill:none; stroke:var(--mobile-gold); stroke-width:1.5; stroke-dasharray:6 5 }
+.ui-reach { color:var(--mobile-gold) }
+.ui-reach .ui-reach-under { stroke-width:3; stroke-dasharray:none; opacity:.7 }
+.ui-route { color:var(--ui-map-route) }
+.ui-route[data-tone="danger"] { color:var(--ui-map-risk) }
+.ui-route-under { stroke-width:7; stroke-linecap:round }
+.ui-route-line { fill:none; stroke:currentColor; stroke-width:4; stroke-linejoin:round; stroke-linecap:round }
+.ui-route[data-tone="danger"] .ui-route-line { stroke-dasharray:2 9 }
+.ui-route-end, .ui-route-blow { fill:currentColor; stroke:var(--ui-shade); stroke-width:2; stroke-linejoin:round; paint-order:stroke }
+.ui-route-hit { fill:none; stroke:var(--mobile-reaction); stroke-width:3; stroke-dasharray:7 4 }
+.ui-route-blow { fill:var(--mobile-reaction) }
+.ui-route-hazard { position:absolute; translate:-50% -50%; display:grid; border-radius:8px; box-shadow:0 0 0 2px var(--ui-danger),0 0 0 4px var(--ui-shade); background:var(--ui-panel-deep) }
+.ui-route-hazard > i { position:absolute; right:-9px; top:-9px; display:grid; padding:1px; border-radius:50%; background:var(--ui-panel-deep); color:var(--ui-danger-ink) }
+
+/* Things and patches of spells. */
+.ui-thing { position:absolute; z-index:3 }
+.ui-thing-body { position:absolute; inset:0; display:grid; place-items:center; filter:drop-shadow(0 0 5px var(--c,var(--ui-edge))) drop-shadow(0 0 2px color-mix(in srgb,var(--mobile-ink) 55%,transparent)) }
+.ui-thing[data-shared] .ui-thing-body { place-items:start end; translate:28% -4%; filter:none }
+.ui-thing[data-shared] .ui-thing-body > * { box-sizing:content-box; padding:3px; border-radius:50%; background:var(--ui-panel-deep); box-shadow:0 0 0 2px var(--c,var(--ui-edge)),0 0 0 3.5px var(--ui-shade) }
+.ui-thing[data-ghost] .ui-thing-body { opacity:.8 }
+.ui-thing-remove { position:absolute; right:-20px; top:-20px; border:0; background:none; border-radius:50%; pointer-events:auto }
+.ui-thing[data-shared] .ui-thing-remove { right:calc(-28% - 30px); top:-27px }
+.ui-thing-remove:enabled:active { box-shadow:none }
+.ui-thing-remove > i { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; color:var(--mobile-ink); background:var(--ui-panel-deep); box-shadow:0 0 0 1.5px var(--ui-danger-ink) }
+@media (pointer:fine) {
+  .ui-thing-remove { width:28px; height:28px; min-width:28px; min-height:28px; right:-12px; top:-12px }
+  .ui-thing[data-shared] .ui-thing-remove { right:calc(-28% - 22px); top:-19px }
+}
+/* --ui-patch-line makes the edge thicker on a small map, the host sets it. */
+.ui-patch { position:absolute; inset:0; color:var(--c,var(--ui-side-neutral)) }
+.ui-patch-body { fill:color-mix(in srgb,currentColor 12%,transparent) }
+.ui-patch-net { fill:none; stroke:currentColor; stroke-opacity:.2; stroke-width:1.5 }
+.ui-patch-edge { fill:none; stroke:color-mix(in srgb,currentColor 65%,transparent); stroke-width:calc(1.5px * var(--ui-patch-line,1)); stroke-linecap:square }
+.ui-patch-under { fill:none; stroke:none; stroke-width:calc(5px * var(--ui-patch-line,1)); stroke-linecap:square }
+.ui-patch-art { position:absolute; translate:-50% -50%; display:grid; opacity:.5 }
+/* Nothing is seen through it, but the grid under it still tells the distance. */
+.ui-patch[data-heavy] .ui-patch-body { fill:color-mix(in srgb,currentColor 44%,transparent) }
+.ui-patch[data-heavy] .ui-patch-art { opacity:.8 }
+.ui-patch[data-dark] .ui-patch-body { fill:rgb(4 5 10 / .84) }
+.ui-patch[data-dark] .ui-patch-net { stroke-opacity:.07 }
+.ui-patch[data-dark] .ui-patch-edge { stroke:color-mix(in srgb,currentColor 45%,transparent) }
+.ui-patch[data-secret] .ui-patch-edge { stroke:currentColor; stroke-width:calc(2px * var(--ui-patch-line,1)); stroke-linecap:butt; stroke-dasharray:8 6 }
+.ui-patch[data-picked] .ui-patch-under { stroke:var(--ui-shade) }
+.ui-patch[data-picked] .ui-patch-edge { stroke:var(--mobile-ink); stroke-width:calc(2.5px * var(--ui-patch-line,1)) }
+.ui-thing:is([data-secret],[data-picked])::before { content:""; position:absolute; inset:3px; border:2px dashed var(--c,var(--ui-edge)); border-radius:10px }
+.ui-thing[data-picked]::before { border-color:var(--mobile-ink) }
+.ui-thing[data-picked]:not([data-secret])::before { border-style:solid }
+.ui-secret { position:absolute; translate:-50% 0; padding:2px 7px; border-radius:8px; background:color-mix(in srgb,var(--ui-panel-deep) 92%,transparent); color:var(--mobile-ink); font:600 12px/1.3 var(--mobile-font-body); white-space:nowrap }
+
+/* A token. Rings from the inside out: what is aimed at, what the GM picked, whose turn it is.
+   Everything small is drawn for one cell and multiplied by --ui-tok. */
+.ui-token {
+  position:absolute; white-space:nowrap; overflow-wrap:normal; font:700 12px/1 var(--mobile-font-body);
+  --ui-tok-ring:transparent; --ui-tok-width:0px; --ui-tok-gap:transparent; --ui-tok-pick:transparent; --ui-tok-halo:transparent;
+}
+.ui-token-body, .ui-token-body:enabled:active {
+  box-shadow:0 0 0 var(--ui-tok-width) var(--ui-tok-ring), 0 0 0 calc(var(--ui-tok-width) + 1.5px) var(--ui-tok-gap),
+    0 0 0 calc(var(--ui-tok-width) + 4px) var(--ui-tok-pick), 0 0 20px 3px var(--ui-tok-halo), 0 3px 8px var(--ui-shade);
+}
+.ui-token-body {
+  position:relative; display:grid; place-items:center; width:100%; height:100%; min-width:0; min-height:0; padding:0; border-radius:50%;
+  border:calc(2.5px * var(--ui-tok,1)) solid var(--c,var(--ui-edge)); background:var(--ui-panel); color:var(--c,var(--mobile-ink)); font:inherit;
+}
+button.ui-token-body { pointer-events:auto; cursor:pointer; touch-action:inherit }
+.ui-token[data-mine] { --ui-tok-width:3px; --ui-tok-ring:color-mix(in srgb,var(--mobile-gold) 60%,transparent) }
+.ui-token[data-active] { --ui-tok-width:3.5px; --ui-tok-ring:var(--mobile-gold); --ui-tok-halo:var(--mobile-gold) }
+.ui-token[data-selected] { --ui-tok-gap:var(--ui-shade); --ui-tok-pick:var(--mobile-ink) }
+.ui-token:is([data-fate="down"],[data-fate="stable"]):not([data-active]) { --ui-tok-width:3px; --ui-tok-ring:color-mix(in srgb,var(--ui-danger) 50%,transparent) }
+.ui-token[data-mark] { --ui-tok-aim:var(--ui-danger-ink) }
+.ui-token[data-mark][data-side="party"], .ui-token[data-mark="spared"] { --ui-tok-aim:var(--mobile-action) }
+.ui-token[data-mark="harmed"] { --ui-tok-aim:var(--ui-map-risk) }
+.ui-token[data-mark="locked"] { --ui-tok-aim:var(--mobile-gold) }
+.ui-token[data-mark="chaser"] { --ui-tok-aim:var(--mobile-reaction) }
+.ui-token:is([data-mark="target"],[data-mark="harmed"],[data-mark="spared"],[data-mark="locked"],[data-mark="chaser"]) { --ui-tok-width:4px; --ui-tok-ring:var(--ui-tok-aim) }
+.ui-token:is([data-mark="target"],[data-mark="harmed"],[data-mark="spared"],[data-mark="locked"],[data-mark="chaser"]):not([data-active]) { --ui-tok-halo:color-mix(in srgb,var(--ui-tok-aim) 70%,transparent) }
+.ui-token[data-mark="possible"] { --ui-tok-width:2px; --ui-tok-ring:color-mix(in srgb,var(--ui-tok-aim) 70%,transparent) }
+.ui-token[data-mark="far"] > .ui-token-body { opacity:.45 }
+.ui-token[data-ghost] { pointer-events:none }
+.ui-token[data-ghost="touch"] > .ui-token-body { border-style:dashed; background:color-mix(in srgb,var(--ui-panel) 45%,transparent) }
+.ui-token-called {
+  max-width:calc(100% + 26px * var(--ui-tok,1)); overflow:hidden; padding:1px 5px; border-radius:6px; background:var(--ui-panel); color:var(--mobile-ink);
+  font-size:calc(12px * var(--ui-tok,1)); text-overflow:ellipsis;
+}
+.ui-token[data-hidden] > .ui-token-body { opacity:.6; border-style:dashed }
+.ui-token[data-dim]:not([data-selected]) > .ui-token-body { opacity:.35 }
+.ui-token:is([data-fate="down"],[data-fate="stable"]) > .ui-token-body { border-color:var(--ui-danger) }
+.ui-token[data-fate="dead"] > .ui-token-body { border-color:var(--ui-gone); color:var(--ui-gone) }
+
+.ui-token-face { display:grid; place-items:center; font:700 19px/1 var(--mobile-font-title) }
+.ui-token-face > b { font-weight:700 }
+.ui-token-art { display:grid; border-radius:50%; overflow:hidden }
+.ui-token-art > img { object-fit:cover }
+.ui-token:is([data-fate="down"],[data-fate="stable"]) .ui-token-face { filter:grayscale(.9) brightness(.55) }
+.ui-token[data-fate="dead"] .ui-token-face { filter:grayscale(1) brightness(.8); opacity:.35 }
+.ui-token-nose { position:absolute; inset:calc(-9px * var(--ui-tok,1)) }
+.ui-token-nose::after { content:""; position:absolute; left:50%; top:0; translate:-50% 0; width:calc(10px * var(--ui-tok,1)); height:calc(8px * var(--ui-tok,1)); background:var(--mobile-ink); clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%) }
+.ui-token-aim { position:absolute; inset:calc(-12.5px * var(--ui-tok,1)); fill:none; stroke-linecap:round; overflow:visible }
+/* The blow has landed: its word and its number stand where the mark was. */
+.ui-token-body:has(~ .ui-token-fx) > .ui-token-aim { visibility:hidden }
+.ui-token-aim path { stroke:color-mix(in srgb,var(--ui-tok-aim,var(--ui-danger-ink)) 38%,var(--ui-panel-deep)); stroke-width:5 }
+.ui-token-aim path + path { stroke:var(--ui-tok-aim,var(--ui-danger-ink)); stroke-width:3 }
+.ui-token-fate { position:absolute; inset:0; display:grid; place-items:center; font-size:calc(23px * var(--ui-tok,1)); color:var(--ui-danger-ink); text-shadow:0 0 6px var(--ui-shade),0 0 2px var(--ui-shade) }
+.ui-token[data-fate="stable"] .ui-token-fate { color:var(--mobile-action) }
+.ui-token[data-fate="dead"] .ui-token-fate { color:var(--mobile-secondary) }
+
+/* The side is told by a shape: a shield, a rhomb and a circle. Corner signs keep to the ring of a token of any size. */
+.ui-token-side {
+  position:absolute; --mark:calc(14px * min(var(--ui-tok,1),1.4)); left:calc(14.6% - var(--mark) / 2); bottom:calc(14.6% - var(--mark) / 2); width:var(--mark); height:var(--mark);
+  fill:var(--side); stroke:color-mix(in srgb,var(--side) 30%,var(--ui-panel-deep)); stroke-width:2.2; stroke-linejoin:round; paint-order:stroke;
+}
+.ui-token-side[data-shape="party"] { --side:var(--ui-side-party) }
+.ui-token-side[data-shape="enemy"] { --side:var(--ui-side-enemy) }
+.ui-token-side[data-shape="neutral"] { --side:var(--ui-side-neutral) }
+
+.ui-token-prone { position:absolute; left:50%; bottom:calc(-3px * var(--ui-tok,1)); translate:-50% 0; width:calc(17px * var(--ui-tok,1)); height:calc(17px * var(--ui-tok,1)); border-radius:50%; background:var(--ui-panel-deep) }
+.ui-token-prone svg { display:block; width:100%; height:100%; fill:none; stroke:var(--mobile-positive); stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round }
+.ui-token-bar { position:absolute; left:calc(3px * var(--ui-tok,1)); right:calc(3px * var(--ui-tok,1)); bottom:calc(-10px * var(--ui-tok,1)); height:calc(5px * var(--ui-tok,1)); display:flex; overflow:hidden; border-radius:3px; background:var(--ui-hp-track); box-shadow:0 0 0 1px var(--ui-hp-track) }
+.ui-token-bar > i { flex:none; height:100%; background:var(--ui-hp) }
+.ui-token-bar[data-low] > i { background:var(--ui-hp-low) }
+.ui-token-bar > i[data-temp] { background:var(--ui-temp); box-shadow:inset 1.5px 0 var(--ui-hp-track) }
+.ui-token-tag, .ui-token-sign { position:absolute; right:calc(12% - 10px * var(--ui-tok,1)); display:grid; place-items:center; height:calc(17px * var(--ui-tok,1)); min-width:calc(17px * var(--ui-tok,1)); border-radius:calc(9px * var(--ui-tok,1)); background:var(--ui-panel-deep); font-size:calc(12px * var(--ui-tok,1)) }
+/* z-index: the signs outside of a token lie on its neighbours, not under them. */
+.ui-token-tag { z-index:1; scale:var(--ui-tag-scale,1); transform-origin:25% 75%; top:calc(12% - 10px * var(--ui-tok,1)); padding:0 calc(3px * var(--ui-tok,1)); color:var(--mobile-ink); box-shadow:0 0 0 1.5px var(--c,var(--ui-edge)) }
+.ui-token-sign { bottom:calc(12% - 10px * var(--ui-tok,1)); color:var(--ui-tok-aim,var(--mobile-action)); box-shadow:0 0 0 1.5px currentColor }
+.ui-token-cover { position:absolute; left:calc(12% - 15px * var(--ui-tok,1)); top:calc(12% - 9px * var(--ui-tok,1)); display:flex; align-items:center; gap:1px; padding:calc(1.5px * var(--ui-tok,1)) calc(3px * var(--ui-tok,1)); border-radius:calc(8px * var(--ui-tok,1)); background:var(--ui-panel-deep); color:var(--mobile-ink); font-size:calc(12px * var(--ui-tok,1)); box-shadow:0 0 0 1px var(--ui-edge) }
+.ui-token-statuses { position:absolute; z-index:2; left:50%; bottom:calc(100% + 4px * var(--ui-tok,1)); translate:-50% 0; display:flex; align-items:center; justify-content:center; gap:1px; box-sizing:border-box; min-width:calc(19px * var(--ui-tok,1)); height:calc(19px * var(--ui-tok,1)); padding:0 calc(2px * var(--ui-tok,1)); border-radius:calc(9.5px * var(--ui-tok,1)); background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--ui-edge); color:var(--mobile-ink); font-size:calc(12px * var(--ui-tok,1)) }
+/* Above the neighbour below, on whom it lies. */
+.ui-token-odds { position:absolute; z-index:4; left:50%; top:calc(100% + 12px * var(--ui-tok,1)); translate:-50% 0; display:flex; align-items:center; gap:2px; padding:2px 6px; border-radius:8px; background:color-mix(in srgb,var(--ui-panel-deep) 90%,transparent); color:var(--mobile-ink); font-size:12px }
+.ui-token-odds[data-inside] { top:auto; bottom:calc(-2px * var(--ui-tok,1)) }
+.ui-token-odds[data-beside] { left:calc(100% + 5px); top:0; translate:none }
+.ui-token-odds[data-mode="advantage"] { color:var(--mobile-positive) }
+.ui-token-odds[data-mode="disadvantage"] { color:var(--ui-danger-ink) }
+/* Read from the hand, and it decides the turn. */
+.ui-token-odds[data-share] { font-size:15px }
+.ui-token-odds[data-share] [data-system-symbol] { font-size:13px }
+.ui-token-odds:not([data-share]) [data-system-symbol] { font-size:12px }
+
+/* Events over a token stand in one line: the die, its total, the word or the numbers never cover each other. The line is above the
+   token until the host, who sees the neighbours and the panels, puts it on another side (data-at), moves it along that side
+   (--ui-fx-slide) or makes it smaller (--ui-fx-fit). --ui-fx-scale is the size the screen itself needs. 3.4 is the gap of a token in its cell. */
+.ui-token-fx {
+  position:absolute; z-index:5; left:50%; bottom:calc(100% + 3.4px); display:flex; align-items:center; gap:7px; width:max-content; pointer-events:none;
+  translate:calc(-50% + var(--ui-fx-slide,0px)) 0; transform-origin:50% 100%; scale:calc(var(--ui-fx-scale,1) * var(--ui-fx-fit,1));
+}
+/* The states stay in sight under the line. */
+:where(.ui-token-body:has(> .ui-token-statuses)) ~ .ui-token-fx { bottom:calc(100% + 3.4px + 23px * var(--ui-tok,1)) }
+.ui-token-fx[data-at="below"] { top:calc(100% + 12.4px); bottom:auto; transform-origin:50% 0 }
+.ui-token-fx:is([data-at="right"],[data-at="left"]) { top:50%; bottom:auto; translate:0 calc(-50% + var(--ui-fx-slide,0px)) }
+.ui-token-fx[data-at="right"] { left:calc(100% + 3.4px); transform-origin:0 50% }
+.ui-token-fx[data-at="left"] { flex-direction:row-reverse; left:auto; right:calc(100% + 3.4px); transform-origin:100% 50% }
+.ui-token-fx[data-at="over"] { top:50%; bottom:auto; translate:-50% -50%; transform-origin:50% 50% }
+
+.ui-fx { position:relative; display:flex; flex:none; align-items:center; white-space:nowrap; overflow-wrap:normal }
+.ui-fx[data-fx="number"] {
+  gap:3px; font:700 32px/1 var(--mobile-font-title); color:var(--mobile-ink);
+  text-shadow:0 0 5px var(--ui-shade),0 2px 3px var(--ui-shade),0 0 14px var(--ui-shade);
+}
+.ui-fx[data-tone="heal"] { color:var(--mobile-positive) }
+.ui-fx[data-tone="temp"] { color:var(--ui-temp) }
+.ui-fx[data-fx="stamp"] { gap:5px; padding:2px 11px; border-radius:10px; background:color-mix(in srgb,var(--ui-panel-deep) 93%,transparent); font:700 19px/1.4 var(--mobile-font-title) }
+.ui-fx[data-outcome="crit"] { font-size:23px }
+.ui-fx[data-ok="true"] { color:var(--mobile-positive) }
+.ui-fx[data-ok="false"] { color:var(--ui-danger-text) }
+.ui-fx[data-fx="icon"] .game-art { filter:drop-shadow(0 0 12px var(--mobile-gold)) }
+
+/* The die of a save with its sign in the corner, and the total under it: a total aside would push the die over the neighbour. */
+.ui-fx[data-fx="save"] { flex-direction:column }
+.ui-fx[data-fx="save"] :is(.die,.die svg) { width:var(--ui-fx-die,44px); height:var(--ui-fx-die,44px) }
+.ui-fx[data-fx="save"] .die svg { filter:drop-shadow(0 2px 5px var(--ui-shade)) }
+.ui-fx .die-label { display:none }
+.ui-fx[data-fx="save"] .die-body { fill:var(--ui-panel); stroke:var(--mobile-gold) }
+.ui-fx[data-fx="save"] .die-edge { stroke:var(--mobile-gold); opacity:.25 }
+.ui-fx[data-fx="save"] .die-num { fill:var(--mobile-title-ink) }
+.ui-fx[data-fx="save"][data-ok] :is(.die-body,.die-edge) { stroke:currentColor }
+.ui-fx[data-fx="save"][data-ok] .die-num { fill:currentColor }
+.ui-fx-verdict { position:absolute; z-index:1; left:calc(50% + var(--ui-fx-die,44px)/2 - 13px); top:-4px; width:21px; height:21px; display:grid; place-items:center; border-radius:50%; background:var(--ui-panel-deep); box-shadow:0 0 0 1.5px currentColor; font:700 13px/1 var(--mobile-font-body) }
+.ui-fx[data-fx="save"] small { position:relative; margin-top:-7px; padding:0 8px; border-radius:9px; background:color-mix(in srgb,var(--ui-panel-deep) 95%,transparent); font:700 17px/1.3 var(--mobile-font-body) }
+.ui-fx[data-fx="save"] small[data-hidden] { visibility:hidden }
+.ui-fx[data-fx="dice"] { padding:5px 7px; border-radius:12px; background:color-mix(in srgb,var(--ui-panel-deep) 91%,transparent) }
+.ui-fx[data-fx="dice"] .dice-row { width:max-content; max-width:237px; margin:0; min-height:0; gap:3px; justify-content:center; align-items:center }
+.ui-fx[data-fx="dice"] .die { width:27px; color:var(--mobile-gold) }
+.ui-fx[data-fx="dice"] .die svg { width:27px; height:27px }
+.ui-fx[data-fx="dice"] .die-body { fill:color-mix(in srgb,currentColor 18%,var(--ui-panel)); stroke:currentColor }
+.ui-fx[data-fx="dice"] .die-edge { stroke:currentColor }
+.ui-fx[data-fx="dice"] .die-num { fill:currentColor; font-size:42px }
+.ui-fx[data-fx="dice"] .roll-sum { padding:0 4px 0 6px; font:700 17px/1.4 var(--mobile-font-body); color:var(--mobile-ink) }
+
+@media (prefers-reduced-motion:no-preference) {
+  .ui-token { transition:left .35s,top .35s }
+  .ui-token-body { transition:opacity .3s,box-shadow .15s }
+  .ui-token-bar > i { transition:width .4s }
+  .ui-thing { transition:left .5s cubic-bezier(.3,0,.2,1),top .5s cubic-bezier(.3,0,.2,1) }
+  .ui-thing:not([data-ghost]), .ui-patch { animation:ui-place-in .5s ease-out }
+  .ui-thing[data-ghost] { transition:none }
+  .ui-thing-body > .game-art { animation:ui-thing-hover 1.9s ease-in-out infinite alternate }
+  .ui-cells[data-look="call"] { animation:ui-cells-call .5s infinite alternate }
+  .ui-fx[data-fresh][data-fx="number"] { animation:ui-fx-rise 1.9s var(--ui-fx-delay,0ms) cubic-bezier(.2,.8,.3,1) both }
+  .ui-fx[data-fresh][data-fx="stamp"] { animation:ui-fx-stamp 1.3s var(--ui-fx-delay,0ms) both }
+  .ui-fx[data-fresh][data-fx="icon"] { animation:ui-fx-burst 1.6s var(--ui-fx-delay,0ms) both }
+}
+@keyframes ui-place-in { from { opacity:0 } }
+@keyframes ui-thing-hover { from { transform:translateY(2px) } to { transform:translateY(-3px) } }
+@keyframes ui-cells-call { to { opacity:.55 } }
+/* Nothing flies far: a sign belongs to its token and may stand right under a panel. */
+@keyframes ui-fx-rise {
+  0% { opacity:0; transform:translateY(14px) scale(.5) }
+  12% { opacity:1; transform:scale(1.2) }
+  24% { transform:none }
+  78% { opacity:1; transform:none }
+  100% { opacity:0; transform:translateY(-6px) }
+}
+@keyframes ui-fx-stamp {
+  0% { opacity:0; transform:scale(1.9) }
+  14% { opacity:1; transform:none }
+  80% { opacity:1; transform:none }
+  100% { opacity:0; transform:translateY(-6px) }
+}
+@keyframes ui-fx-burst {
+  0% { opacity:0; transform:scale(.4) }
+  20% { opacity:1; transform:scale(1.35) }
+  60% { opacity:1; transform:scale(1.1) }
+  100% { opacity:0; transform:scale(1.7) }
+}

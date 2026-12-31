@@ -1,0 +1,5 @@
+/* Size of a press. Library buttons take it from the same variable. A mouse needs less
+   room than a finger, and a phone is always touched, whatever its browser says. */
+[data-table][data-ui] { --mobile-target: 28px }
+[data-table="phone"][data-ui] { --mobile-target: 44px }
+@media (pointer: coarse) { [data-table]:not([data-table="tv"])[data-ui] { --mobile-target: 44px } }

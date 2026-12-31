@@ -1,0 +1,199 @@
+/* Rules for plain elements and for the few shared words like .row or .faint. All of them
+   work only inside an element with data-ui and weigh as much as a rule without it, so a
+   class of a screen always wins. Nothing here reaches the rest of the page. */
+:where([data-ui], [data-ui] *) { box-sizing:border-box }
+:where([data-ui]) {
+  color:var(--text);
+  font:var(--mobile-body)/1.42 var(--mobile-font-body);
+  font-variant-numeric:tabular-nums; letter-spacing:normal; text-align:start; text-transform:none; white-space:normal;
+  overflow-wrap:anywhere; accent-color:auto;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* Among figures of one width the space of Lora is twice as wide. */
+:where([data-ui]) :is(h1,h2,h3,h4) { font-variant-numeric:normal }
+
+:where([data-ui]) button, :where([data-ui]) input, :where([data-ui]) select, :where([data-ui]) textarea { font:inherit; color:inherit }
+:where([data-ui]) button {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:8px 12px; cursor:pointer; touch-action:manipulation;
+}
+:where([data-ui]) button:enabled:active { box-shadow:inset 0 0 0 2px color-mix(in srgb, currentColor 42%, transparent) }
+:where([data-ui]) button.primary { background:var(--accent); border-color:var(--accent); color:var(--surface) }
+:where([data-ui]) button.ghost { background:transparent; border-color:transparent }
+:where([data-ui]) button.danger { color:var(--bad) }
+:where([data-ui]) button.small { padding:4px 8px; font-size:.8125rem }
+:where([data-ui]) button:is(:disabled,[data-offline]) { opacity:.45 }
+:where([data-ui]) input, :where([data-ui]) select, :where([data-ui]) textarea {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:8px 10px; width:100%; min-width:0;
+}
+:where([data-ui]) input:is([type="text"], :not([type])):not(:focus) { overflow:hidden; text-overflow:ellipsis }
+:where([data-ui]) textarea { min-height:120px; resize:vertical }
+:where([data-ui]) input[type="checkbox"], :where([data-ui]) input[type="radio"] { width:20px; height:20px; flex:none; accent-color:var(--accent) }
+:where([data-ui]) label { display:block; font-size:.8125rem; color:var(--text-2); margin-bottom:4px }
+:where([data-ui]) h1, :where([data-ui]) h2, :where([data-ui]) h3 { margin:0; font-weight:600 }
+:where([data-ui]) hr { border:0; border-top:1px solid var(--border); margin:12px 0 }
+
+/* Words shared by many components. */
+:where([data-ui]) .faint { color:var(--text-3); font-size:12px }
+:where([data-ui]) .row { display:flex; align-items:center; gap:8px }
+:where([data-ui]) .row.wrap { flex-wrap:wrap }
+:where([data-ui]) .grow { flex:1; min-width:0 }
+:where([data-ui]) .list { display:flex; flex-direction:column }
+:where([data-ui]) .li {
+  display:flex; align-items:center; gap:8px; padding:8px 2px; border-top:1px solid var(--border);
+  user-select:none; -webkit-user-select:none;
+}
+:where([data-ui]) .li:first-child { border-top:0 }
+:where([data-ui]) .li.tap { cursor:pointer }
+:where([data-ui]) .li .val { font-weight:600; min-width:36px; text-align:right }
+:where([data-ui]) .warn-box { background:var(--warn-bg); color:var(--warn); border-radius:var(--radius); padding:8px 10px; font-size:.8125rem }
+:where([data-ui]) .info-box { background:var(--accent-bg); color:var(--accent-text); border-radius:var(--radius); padding:8px 10px; font-size:.8125rem }
+:where([data-ui]) .bad-box { background:var(--bad-bg); color:var(--bad); border-radius:var(--radius); padding:8px 10px; font-size:.8125rem }
+
+/* Tabs at the bottom of a page. */
+:where([data-ui]) .bottomnav {
+  position:fixed; bottom:0; left:0; right:0; z-index:20;
+  display:flex; justify-content:center; background:var(--surface); border-top:1px solid var(--border);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+:where([data-ui]) .bottomnav .inner { display:flex; width:100%; max-width:760px }
+:where([data-ui]) .bottomnav button {
+  flex:1; border:0; border-radius:0; background:transparent; padding:8px 2px 10px;
+  display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:var(--text-3);
+}
+:where([data-ui]) .bottomnav button.on { color:var(--accent) }
+@media (max-width:380px) {
+  :where([data-ui]) .bottomnav .inner button { font-size:12px; min-width:0 }
+}
+
+/* The next d20 and a group of options. */
+:where([data-ui]) .mode-btn { white-space:nowrap; font-size:12px }
+:where([data-ui]) .mode-btn.normal { color:var(--text-2) }
+:where([data-ui]) .mode-btn.advantage { background:var(--good-bg); border-color:var(--good); color:var(--good) }
+:where([data-ui]) .mode-btn.disadvantage { background:var(--bad-bg); border-color:var(--bad); color:var(--bad) }
+:where([data-ui]) .seg { display:inline-flex; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden }
+:where([data-ui]) .seg button { border:0; border-radius:0; padding:6px 10px; background:transparent; font-size:.8125rem }
+:where([data-ui]) .seg button + button { border-left:1px solid var(--border) }
+:where([data-ui]) .seg button.on { background:var(--accent-bg); color:var(--accent-text) }
+
+/* One-line notice with an action: at the top, clear of the roll and of the tabs. */
+:where([data-ui]) .notice { position:fixed; left:0; right:0; top:calc(6px + env(safe-area-inset-top)); z-index:70; display:flex; justify-content:center; padding:0 8px; pointer-events:none }
+:where([data-ui]) .notice-box { pointer-events:auto; display:flex; align-items:center; gap:8px; width:100%; max-width:560px; background:var(--surface); border:1px solid var(--accent); border-radius:12px; padding:8px 8px 8px 12px; font-size:13px; box-shadow:0 6px 24px rgba(0, 0, 0, 0.45) }
+:where([data-ui]) .notice-box .grow { min-width:0; overflow-wrap:anywhere }
+
+/* The roll stays above cards: a roll made from a spell card must stay clickable. */
+:where([data-ui]) .roll {
+  position:fixed; left:0; right:0; bottom:68px; z-index:60; display:flex; justify-content:center; pointer-events:none;
+  padding:0 10px calc(env(safe-area-inset-bottom));
+}
+:where([data-ui]) .roll .box {
+  pointer-events:auto; width:100%; max-width:520px; background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; box-shadow:var(--shadow); padding:10px 12px; animation:ui-up .14s ease-out;
+}
+:where([data-ui]) .roll .total { font-size:34px; font-weight:700; line-height:1; transition:opacity .15s }
+:where([data-ui]) .roll .total.crit { color:var(--good) }
+:where([data-ui]) .roll .total.fumble { color:var(--bad) }
+:where([data-ui]) .breakdown { font-size:.8125rem; color:var(--text-2) }
+:where([data-ui]) .breakdown .ln { display:flex; justify-content:space-between; gap:12px; padding:2px 0 }
+:where([data-ui]) .breakdown .ln b { color:var(--text); font-weight:600 }
+:where([data-ui]) .breakdown .sum { border-top:1px solid var(--border); margin-top:4px; padding-top:4px }
+@keyframes ui-up { from { transform:translateY(30px); opacity:.6 } to { transform:none; opacity:1 } }
+
+/* Dice that land on faces already decided by the roll. */
+:where([data-ui]) .dice-row { display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; margin:8px 0 4px; min-height:56px }
+:where([data-ui]) .roll-sum { display:inline-flex; align-items:baseline; gap:.3em; white-space:nowrap; overflow-wrap:normal; font-variant-numeric:tabular-nums }
+:where([data-ui]) .roll-sum[data-hidden] { visibility:hidden }
+:where([data-ui]) .die { width:50px; display:flex; flex-direction:column; align-items:center }
+:where([data-ui]) .die svg { width:46px; height:46px; overflow:visible }
+:where([data-ui]) .die-body { fill:var(--accent-bg); stroke:var(--accent); stroke-width:4; stroke-linejoin:round }
+:where([data-ui]) .die-edge { fill:none; stroke:var(--accent); stroke-width:2; opacity:.45; stroke-linejoin:round }
+:where([data-ui]) .die-num { fill:var(--accent-text); font-weight:700; text-anchor:middle; dominant-baseline:middle; font-family:system-ui, sans-serif }
+:where([data-ui]) .die-label { font-size:12px; color:var(--text-3) }
+:where([data-ui]) .die.rolling svg { animation:ui-tumble .7s cubic-bezier(.2,.7,.3,1) both; animation-delay:inherit }
+:where([data-ui]) .die.landed svg { animation:ui-land .22s ease-out }
+:where([data-ui]) .die.dropped { opacity:.35 }
+:where([data-ui]) .die.dropped .die-num { text-decoration:line-through }
+:where([data-ui]) .die.crit .die-body { fill:var(--good-bg); stroke:var(--good) }
+:where([data-ui]) .die.crit .die-num { fill:var(--good) }
+:where([data-ui]) .die.crit svg { filter:drop-shadow(0 0 6px var(--good)) }
+:where([data-ui]) .die.fumble .die-body { fill:var(--bad-bg); stroke:var(--bad) }
+:where([data-ui]) .die.fumble .die-num { fill:var(--bad) }
+@keyframes ui-tumble {
+  0% { transform:translate(-40px, -30px) rotate(-200deg) scale(.6); opacity:0 }
+  35% { transform:translate(6px, 6px) rotate(40deg) scale(1.05); opacity:1 }
+  60% { transform:translate(-3px, -6px) rotate(-18deg) }
+  80% { transform:translate(2px, 2px) rotate(8deg) }
+  100% { transform:none }
+}
+@keyframes ui-land { 0% { transform:scale(1.18) } 100% { transform:scale(1) } }
+:where([data-ui]) .roll .total.counting { opacity:.25 }
+@media (prefers-reduced-motion:reduce) {
+  :where([data-ui]) .die.rolling svg, :where([data-ui]) .die.landed svg { animation:none }
+}
+
+/* Text of a rule. */
+:where([data-ui]) .rules p { margin:0 0 8px }
+:where([data-ui]) .rules table { border-collapse:collapse; width:100%; font-size:.8125rem; margin:6px 0 10px }
+:where([data-ui]) .rules td, :where([data-ui]) .rules th { border:1px solid var(--border); padding:4px 6px; text-align:left }
+:where([data-ui]) .rules h4 { margin:10px 0 4px; font-size:.875rem }
+:where([data-ui]) .rules ul { margin:0 0 8px; padding-left:20px }
+
+/* What an action costs in a turn. */
+:where([data-ui]) .eco { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; border-radius:50%; font-size:15px; line-height:1; border:2px solid currentColor; color:var(--eco-none); background:var(--surface-2); vertical-align:middle }
+:where([data-ui]) .eco.small { width:22px; height:22px; font-size:12px; border-width:1.5px }
+:where([data-ui]) .eco.action { color:var(--eco-action) }
+:where([data-ui]) .eco.bonus { color:var(--eco-bonus); border-radius:6px }
+:where([data-ui]) .eco.reaction { color:var(--eco-reaction) }
+:where([data-ui]) .eco.passive { border-style:dashed }
+:where([data-ui]) h2 .eco.small { margin-right:4px; position:relative; top:-2px }
+
+:where([data-ui]) .riders { margin-top:8px; display:flex; flex-direction:column; gap:4px }
+dialog.sheet-dialog .sheet { overscroll-behavior:contain; scroll-padding-block:12px 72px }
+:where([data-ui]) .roll .box { max-height:calc(100dvh - 96px - env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain }
+@media (max-width:540px) {
+  :where([data-ui]) input:not([type=checkbox], [type=radio]), :where([data-ui]) textarea, :where([data-ui]) select { font-size:max(1rem,16px) }
+  :where([data-ui]) .li.tap { min-height:44px }
+}
+
+/* Type, targets of touch and focus. */
+:where([data-ui]) h1, :where([data-ui]) h2, :where([data-ui]) h3 { font-family:var(--mobile-font-title); line-height:1.25; color:var(--mobile-title-ink); font-weight:700 }
+:where([data-ui]) h1 { font-size:1.42rem }
+:where([data-ui]) h2 { font-size:1.22rem }
+:where([data-ui]) h3 { font-size:1.05rem }
+:where([data-ui]) button { font-weight:530 }
+:where([data-ui]) button, :where([data-ui]) summary { min-inline-size:var(--mobile-target); min-block-size:var(--mobile-target) }
+:where([data-ui]) label:has(> input:is([type=checkbox],[type=radio])) { min-inline-size:var(--mobile-target); min-block-size:var(--mobile-target) }
+:where([data-ui]) button, :where([data-ui]) [role="button"], .sheet-title { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+:where([data-ui]) button:focus-visible, :where([data-ui]) summary:focus-visible, :where([data-ui]) [role=button]:focus-visible, :where([data-ui]) input:focus-visible, :where([data-ui]) textarea:focus-visible, :where([data-ui]) select:focus-visible, :where([data-ui]) a:focus-visible { outline:2px solid var(--mobile-focus); outline-offset:2px }
+:where([data-ui]) button.primary { background:var(--mobile-cta); color:var(--mobile-on-cta); border-color:var(--mobile-cta); font-weight:670; min-block-size:46px }
+:where([data-ui]) button.secondary { background:var(--surface-2); border:1px solid color-mix(in srgb,var(--border),var(--text-2) 24%) }
+:where([data-ui]) button:is(.primary,.secondary):not(.small):not(.chip) { min-height:46px }
+:where([data-ui]) .info-box button.small { min-height:var(--mobile-target); min-width:var(--mobile-target) }
+:where([data-ui]) .info-box.row { flex-wrap:wrap; hyphens:auto }
+:where([data-ui]) .info-box.row > .grow { flex-basis:12rem }
+:where([data-ui]) .info-box.row > button { margin-inline-start:auto }
+:where([data-ui]) button[disabled] { cursor:default }
+:where([data-ui]) input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]), :where([data-ui]) select { min-height:44px }
+:where([data-ui]) input:focus, :where([data-ui]) select:focus, :where([data-ui]) textarea:focus { font-size:max(16px,1rem) }
+:where([data-ui]) small, :where([data-ui]) .faint { font-size:.8125rem }
+:where([data-ui]) a { color:var(--accent) }
+.history-type { display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-top:5px }
+.sheet-dialog .list > button.li { min-height:46px; text-align:start }
+.sheet-dialog .list > button.li:active { transform:none; background:var(--accent-bg) }
+.sheet-dialog .sheet { animation:none }
+
+/* A long press shows how much is left to hold. */
+[data-holding] { position:relative; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
+[data-holding]::after {
+  content:""; position:absolute; bottom:0; inset-inline:4px; height:3px;
+  border-radius:4px; background:var(--mobile-gold); pointer-events:none; transform-origin:left center;
+  animation:ui-press var(--mobile-hold) linear;
+}
+@keyframes ui-press { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+@media (prefers-reduced-motion:reduce) {
+  [data-holding]::after { animation:none }
+  .sheet-dialog .sheet, :where([data-ui]) .roll .box { animation:none }
+}
+.sheet-dialog .game-row-title { hyphens:auto; text-wrap:pretty }

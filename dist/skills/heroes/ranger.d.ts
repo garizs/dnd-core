@@ -1,0 +1,58 @@
+export declare const favoredEnemy1Type: import("../kit/skill.js").Skill_;
+export declare const favoredEnemy2Types: import("../kit/skill.js").Skill_;
+export declare const naturalExplorer1TerrainType: import("../kit/skill.js").Skill_;
+export declare const naturalExplorer2TerrainTypes: import("../kit/skill.js").Skill_;
+export declare const rangerFightingStyleTwoWeaponFighting: import("../kit/skill.js").Skill_;
+export declare const primevalAwareness: import("../kit/skill.js").Skill_;
+export declare const hideInPlainSight: import("../kit/skill.js").Skill_;
+export declare const huntersPreyColossusSlayer: import("../kit/skill.js").Skill_;
+export declare const huntersPreyGiantKiller: import("../kit/skill.js").Skill_;
+export declare const huntersPreyHordeBreaker: import("../kit/skill.js").Skill_;
+export declare const defensiveTacticsEscapeTheHorde: import("../kit/skill.js").Skill_;
+export declare const defensiveTacticsMultiattackDefense: import("../kit/skill.js").Skill_;
+export declare const defensiveTacticsSteelWill: import("../kit/skill.js").Skill_;
+export declare const multiattackVolley: import("../kit/skill.js").Skill_;
+export declare const multiattackWhirlwindAttack: import("../kit/skill.js").Skill_;
+/** Сколько раз зверь бьёт по приказу «Атака». */
+export declare const beastOrderAttacks: {
+    n: "named";
+    id: string;
+    name: string;
+    value: import("../kit/numbers.js").Num;
+};
+export declare const beastMasterRangersCompanion: import("../kit/skill.js").Skill_;
+export declare const beastMasterExceptionalTraining: import("../kit/skill.js").Skill_;
+export declare const beastMasterBestialFury: import("../kit/skill.js").Skill_;
+export declare const deftExplorerRoving: import("../kit/skill.js").Skill_;
+export declare const deftExplorerTireless: import("../kit/skill.js").Skill_;
+export declare const favoredFoeMark: import("../kit/effect.js").Effect;
+export declare const favoredFoe: import("../kit/skill.js").Skill_;
+export declare const rangerPrimalAwareness: import("../kit/skill.js").Skill_;
+export declare const naturesVeil: import("../kit/skill.js").Skill_;
+export declare const rangerFightingStyleThrownWeaponFighting: import("../kit/skill.js").Skill_;
+export declare const feyWandererDreadfulStrikes: import("../kit/skill.js").Skill_;
+export declare const feyWandererOtherworldlyGlamour: import("../kit/skill.js").Skill_;
+export declare const feyWandererBeguilingTwist: import("../kit/skill.js").Skill_;
+export declare const feyWandererFeyReinforcements: import("../kit/skill.js").Skill_;
+/** Кость урона роя: её повышает «Могущественный рой». */
+export declare const swarmDie: {
+    n: "named";
+    id: string;
+    name: string;
+    value: import("../kit/numbers.js").Num;
+};
+export declare const swarmkeeperGatheredSwarm: import("../kit/skill.js").Skill_;
+export declare const swarmkeeperWrithingTide: import("../kit/skill.js").Skill_;
+export declare const swarmkeeperMightySwarm: import("../kit/skill.js").Skill_;
+export declare const horizonWalkerDetectPortal: import("../kit/skill.js").Skill_;
+export declare const horizonWalkerPlanarWarrior: import("../kit/skill.js").Skill_;
+export declare const horizonWalkerEtherealStep: import("../kit/skill.js").Skill_;
+export declare const horizonWalkerDistantStrike: import("../kit/skill.js").Skill_;
+export declare const gloomStalkerDreadAmbusher: import("../kit/skill.js").Skill_;
+export declare const gloomStalkerUmbralSight: import("../kit/skill.js").Skill_;
+export declare const gloomStalkerStalkersFlurry: import("../kit/skill.js").Skill_;
+export declare const monsterSlayerHuntersSense: import("../kit/skill.js").Skill_;
+export declare const slayersPrey: import("../kit/effect.js").Effect;
+export declare const monsterSlayerSlayersPrey: import("../kit/skill.js").Skill_;
+export declare const monsterSlayerSupernaturalDefense: import("../kit/skill.js").Skill_;
+export declare const monsterSlayerMagicUsersNemesis: import("../kit/skill.js").Skill_;

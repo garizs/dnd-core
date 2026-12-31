@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveCharacter } from '@garizs/dnd-core/derive';
-import { activeEffects } from '@garizs/dnd-core/effects';
+import { enabledRules } from '@garizs/dnd-core/effects';
 import { pointBuyState, changePointBuy } from '@garizs/dnd-core/pointbuy';
 import { nextClasses, meetsRequirements, hitPointGains, hpAfterLevel, spellPools, classFeatures } from '@garizs/dnd-core/progression';
 import { adjustUsed, spendResource, afterRest, carrySpent } from '@garizs/dnd-core/resources';
@@ -52,8 +52,8 @@ test('a subclass uses its own spell table while pact slots stay separate from mu
 test('choices keep their effect indices and cannot activate unrelated or future features', () => {
   const effects = [{ k: 'ac', when: 'guard', value: 1 }, { k: 'ac', value: 2 }];
   const owner = { id: 'x', effects };
-  assert.deepEqual(activeEffects([owner], {})('ac').map(x => x.i), [1]);
-  assert.deepEqual(activeEffects([owner], { guard: true })('ac').map(x => x.i), [0, 1]);
+  assert.deepEqual(enabledRules([owner], {})('ac').map(x => x.i), [1]);
+  assert.deepEqual(enabledRules([owner], { guard: true })('ac').map(x => x.i), [0, 1]);
   const features = {
     x: { id: 'x', level: 1, choice: { kind: 'feature', options: ['x','y'] } },
     y: { id: 'y', level: 2 }, z: { id: 'z', level: 1 },
@@ -85,14 +85,14 @@ test('derivation uses only the supplied rules, with no shared state across chara
     features: { guard: { id: 'guard', name: 'Guard', effects: [
       { k: 'ac', when: 'guard', value: bonus }, { k: 'resource', id: 'charges', name: 'Charges', max: 'clevel', reset: 'short' },
     ] } },
-  }, acts: { guard: { uses: { max: 'prof', reset: 'long' } } } });
+  } });
   const first = rules(1);
   const copy = structuredClone([character, first]);
   const sheet = deriveCharacter(character, first);
   assert.equal(sheet.ac.value, 11);
   assert.equal(sheet.hpBeforeExhaustion, 13);
   assert.equal(sheet.hpMax.value, 6);
-  assert.deepEqual(sheet.resources.map(r => [r.id, r.max, r.used]), [['charges', 2, 1], ['act:guard', 2, 0]]);
+  assert.deepEqual(sheet.resources.map(r => [r.id, r.max, r.used]), [['charges', 2, 1]]);
   assert.equal(deriveCharacter(character, rules(3)).ac.value, 13);
   assert.equal(deriveCharacter({ ...character, toggles: {} }, first).ac.value, 10);
   assert.deepEqual(deriveCharacter(character, first), sheet);
@@ -131,3 +131,4 @@ test('short and long rests restore distinct counters and respect Hit Die order',
   assert.equal(state.hitDiceUsed[10], 1);
   assert.equal(state.slotsUsed[0], 2);
 });
+

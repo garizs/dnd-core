@@ -52,6 +52,18 @@ export interface KnownSpell {
   always?: boolean;
 }
 
+/** A ready list of spells one class prepares after a long rest. By itself it prepares nothing and takes no places,
+ * see spellSets.ts. Whatever is unavailable now stays in it. */
+export interface SpellSet {
+  id: string;
+  classId: string;
+  name: string;
+  /** What it is for: "one strong enemy". */
+  goal?: string;
+  /** In order of importance: if there are too few places, the first ones are prepared. */
+  spells: string[];
+}
+
 /** Only the inputs used by the calculator, independent of saves and network profiles. */
 export interface CharacterBuild {
   raceId: string;
@@ -77,6 +89,8 @@ export interface CharacterBuild {
   choices: Record<string, string[]>;
 
   spells: KnownSpell[];
+  /** Absent on saves without sets. */
+  spellSets?: SpellSet[];
   inventory: InvItem[];
   hp: { maxOverride: number | null };
   hitDiceUsed: Record<string, number>;

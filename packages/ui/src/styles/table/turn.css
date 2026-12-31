@@ -1,0 +1,155 @@
+/* ── Panel of the turn ── */
+.tb-turn, .tb-legendary {
+  position:relative; display:flex; align-items:center; gap:12px; box-sizing:border-box; width:max-content; max-width:100%; height:98px; padding:0 14px 0 10px;
+  border:1px solid var(--ui-edge); border-radius:20px; background:var(--ui-panel-glass); box-shadow:0 6px 26px color-mix(in srgb,var(--ui-shade) 60%,transparent); color:var(--mobile-ink);
+}
+.tb-turn > *, .tb-legendary > * { flex:none }
+.tb-turn-who { padding:0; border:0; border-radius:50%; background:none }
+/* The server is answering: the panel must not blink. */
+.tb-turn .tb-tool.tb-tool:disabled { opacity:1; cursor:progress }
+
+.tb-turn-rest { display:grid; grid-template-columns:auto; align-items:center; gap:2px 8px }
+.tb-turn-rest[data-prone] { grid-template-columns:auto auto }
+.tb-eco { display:flex; align-items:center; justify-content:space-between; gap:3px }
+.tb-eco-one { display:grid; place-items:center; min-width:max(28px,var(--mobile-target)); min-height:max(28px,var(--mobile-target)); padding:0; border:0; background:none }
+.tb-eco .mechanic-economy { font-size:19px }
+/* Spent: the outline of the same sign. */
+.tb-eco .mechanic-economy[data-spent] > .ui-shape { fill:none; stroke:var(--ui-off); stroke-width:1.5 }
+.tb-feet { grid-column:1; display:flex; align-items:center; justify-content:flex-start; gap:7px; min-height:max(28px,var(--mobile-target)); padding:0 4px; border-color:transparent; background:none; color:var(--mobile-ink) }
+.tb-feet-bar { flex:1; min-width:44px; height:5px; border-radius:4px; overflow:hidden; background:var(--ui-hp-track) }
+.tb-feet-bar > i { display:block; height:100%; border-radius:4px; background:var(--ui-map-move) }
+.tb-feet > b { min-width:20px; font:700 14px/1.2 var(--mobile-font-title); text-align:end; white-space:nowrap; overflow-wrap:normal }
+.tb-feet > small { max-width:64px; overflow:hidden; color:var(--ui-map-move); font-size:12px; text-overflow:ellipsis; white-space:nowrap }
+.tb-stand { grid-area:1/2/3/3; display:grid; justify-items:center; gap:2px; padding:6px 8px; border-color:var(--ui-map-move); background:var(--ui-panel-low); color:var(--ui-map-move); font-size:13px; line-height:1.2 }
+.tb-stand > :is(span,small) { font-size:inherit; white-space:nowrap; overflow-wrap:normal }
+
+/* A scroll bar takes the room under the buttons, so they do not move when it appears. */
+.tb-turn > .tb-strip-box, .tb-legendary > .tb-strip-box { flex:0 1 auto }
+.tb-strip-box { position:relative; display:flex; min-width:72px }
+.tb-strip {
+  display:flex; flex:0 1 auto; align-items:flex-start; gap:10px; box-sizing:border-box; min-width:0; height:96px; padding:23px 6px 0;
+  overflow:auto hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--ui-off) transparent; scroll-padding-inline:34px;
+}
+.tb-strip:is([data-before],[data-after]) { mask:linear-gradient(90deg,var(--tb-from,currentColor) 22px,currentColor 44px calc(100% - 44px),var(--tb-to,currentColor) calc(100% - 22px)) }
+.tb-strip[data-before] { --tb-from:transparent }
+.tb-strip[data-after] { --tb-to:transparent }
+.tb-strip-more {
+  position:absolute; top:39px; display:none; place-items:center; width:28px; height:28px; border-radius:50%;
+  background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--mobile-gold); color:var(--mobile-gold); cursor:pointer;
+}
+.tb-strip-more[data-side="before"] { left:-4px; rotate:180deg }
+.tb-strip-more[data-side="after"] { right:-4px }
+.tb-strip[data-before] ~ [data-side="before"], .tb-strip[data-after] ~ [data-side="after"] { display:grid }
+/* A mark wider than its button must not lie on the neighbour. */
+.tb-strip > .tb-act:has(> [data-kind="slot"]) { margin-inline:5px }
+.tb-turn-basics { display:grid; grid-template-columns:repeat(var(--tb-columns,3),auto); gap:2px 6px; padding-inline-start:12px; border-inline-start:1px solid var(--ui-edge) }
+
+.tb-turn-secret { display:grid; align-content:center; justify-items:center; gap:2px; min-width:max(58px,var(--mobile-target)); height:max(48px,var(--mobile-target)); padding:0 4px; border-color:var(--ui-edge) }
+.tb-turn-secret > small { font:600 12px/1.1 var(--mobile-font-body); white-space:nowrap }
+.tb-turn-secret[aria-pressed="true"] { color:var(--mobile-gold) }
+.tb-turn-next {
+  width:66px; height:66px; border:2px solid color-mix(in srgb,var(--mobile-slot) 62%,var(--ui-panel-deep)); border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--mobile-slot) 24%,var(--ui-panel-deep)),var(--ui-panel-deep) 70%); color:var(--mobile-slot);
+}
+.tb-turn .tb-turn-next[data-ready] {
+  border-color:var(--mobile-gold); background:radial-gradient(circle,var(--mobile-title-ink),color-mix(in srgb,var(--mobile-gold) 82%,var(--ui-panel-deep)));
+  box-shadow:0 0 22px color-mix(in srgb,var(--mobile-gold) 60%,transparent); color:var(--mobile-on-cta);
+}
+
+/* ── The game master acts for a player ── */
+.tb-turn-player { border:2px solid var(--mobile-gold) }
+.tb-turn-note {
+  position:absolute; left:18px; top:-12px; padding:1px 9px; border-radius:9px; background:var(--mobile-gold); color:var(--mobile-on-cta); font:700 12px/18px var(--mobile-font-body);
+  white-space:nowrap; overflow-wrap:normal;
+}
+.tb-turn-word { min-height:max(44px,var(--mobile-target)); padding:4px 10px; border-color:var(--ui-edge); background:var(--ui-panel-low); color:var(--mobile-ink); font-size:13px; line-height:1.2; text-align:start; overflow-wrap:normal }
+.tb-turn-word > span { max-width:72px }
+
+/* ── Turn of a hero ── */
+.tb-turn-remote { display:grid; justify-items:center; gap:3px; max-width:92px; color:var(--mobile-slot) }
+.tb-turn-remote > small { color:var(--mobile-secondary); font-size:12px; line-height:1.2; text-align:center; overflow-wrap:normal }
+.tb-turn-remote[data-offline], .tb-turn-remote[data-offline] > small { color:var(--ui-danger-ink); font-weight:700 }
+.tb-turn-save { display:flex; align-items:center; gap:7px; border-color:var(--mobile-gold) }
+.tb-turn-save > span:last-child { max-width:88px }
+.tb-turn-roll { display:flex; align-items:center; gap:8px }
+.tb-turn-roll .roll-sum { color:var(--mobile-ink); font:700 18px/1.2 var(--mobile-font-body) }
+.tb-turn-roll :is(.die,.die svg) { width:48px; height:48px }
+.tb-turn-roll .die-body { fill:var(--ui-panel); stroke:var(--mobile-gold) }
+.tb-turn-roll .die-edge { stroke:var(--mobile-gold) }
+.tb-turn-roll .die-num { fill:var(--mobile-ink) }
+.tb-turn > .tb-turn-stocks { flex:0 1 auto }
+.tb-turn-stocks { display:flex; flex-wrap:wrap; align-items:center; align-content:safe center; justify-content:center; gap:6px 13px; min-width:64px; max-height:90px; overflow:hidden auto; scrollbar-width:thin }
+.tb-bank { display:grid; justify-items:center; gap:4px; min-width:0 }
+.tb-bank > b { color:var(--mobile-secondary); font:700 14px/1 var(--mobile-font-title); white-space:nowrap; overflow-wrap:normal }
+.tb-bank > small { max-width:104px; overflow:hidden; color:var(--mobile-secondary); font-size:12px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap }
+.tb-turn-skip { min-height:max(44px,var(--mobile-target)); padding:4px 10px; border:1px dashed var(--ui-off); color:var(--mobile-secondary); font-size:13px; white-space:nowrap }
+.tb-mark { display:inline-flex; align-items:center; gap:5px }
+.tb-mark small { color:var(--mobile-secondary) }
+
+/* ── Legendary actions ── */
+.tb-legendary { gap:16px; border-color:var(--ui-frame) }
+.tb-legendary-caption { flex:0 1 auto; min-width:0; max-width:min(18ch,22vw); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; color:var(--mobile-ink); font:700 15px/1.25 var(--mobile-font-title) }
+.tb-legendary-points { display:grid; justify-items:center; gap:6px; color:var(--mobile-gold) }
+.tb-legendary-points > .tb-pips { color:var(--mobile-gold) }
+
+/* ── What a press would do ── */
+.tb-sight {
+  display:grid; justify-items:center; gap:4px; box-sizing:border-box; width:max-content; max-width:min(560px,100%); padding:8px 16px 10px; pointer-events:none;
+  border:1px solid var(--ui-edge); border-radius:14px; background:var(--ui-panel-glass); color:var(--mobile-ink); text-align:center;
+}
+.tb-sight-name { color:var(--mobile-title-ink); font:700 18px/1.25 var(--mobile-font-title); overflow-wrap:break-word }
+button.tb-sight-name { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-height:0; margin:-3px 0; padding:3px 8px; border-color:transparent; border-radius:9px; background:none; pointer-events:auto }
+button.tb-sight-name > svg { flex:none; color:var(--mobile-secondary) }
+/* The second level: the plate grows upwards, and the map under it no longer gets the press. */
+.tb-sight[data-open] { pointer-events:auto; border-color:var(--ui-frame); background:var(--ui-panel) }
+.tb-sight-about { display:grid; justify-self:stretch; gap:7px; max-height:min(38dvh,300px); margin-top:4px; padding-top:8px; border-top:1px solid var(--ui-edge); overflow:hidden auto; scrollbar-width:thin; font:15px/1.45 var(--mobile-font-body); text-align:start }
+.tb-sight-about > p { margin:0; overflow-wrap:anywhere }
+/* What is lost or who is caught, and what the table leaves to a hand. The words are never alone and never without a word. */
+.tb-warn, .tb-by-hand, .tb-unseen { display:inline-flex; align-items:center; gap:5px }
+.tb-warn { color:var(--ui-danger-text); font:700 14px/1.25 var(--mobile-font-body); text-align:start }
+.tb-warn > svg, .tb-by-hand > svg, .tb-unseen > svg { flex:none }
+.tb-by-hand { font:600 14px/1.25 var(--mobile-font-body); white-space:nowrap }
+.tb-unseen { color:var(--mobile-secondary); font-size:13px }
+.tb-sight-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 12px }
+.tb-sight-then { display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px; padding-inline-start:10px; border-inline-start:1px solid var(--ui-edge) }
+
+/* ── Tools ── */
+/* Vertical lines of text: a column that does not fit continues in the next one and the
+   rail grows wider with it. A column of flex items would keep the width of the first. */
+.tb-rail {
+  writing-mode:vertical-lr; display:flex; flex-wrap:wrap; align-items:center; align-content:flex-start; gap:6px; box-sizing:border-box; width:max-content; height:max-content; max-height:100%; padding:5px;
+  border:1px solid var(--ui-edge); border-radius:14px; background:var(--ui-panel-glass); color:var(--mobile-ink);
+}
+.tb-rail > * { writing-mode:horizontal-tb; flex:none }
+.tb-rail-item { position:relative; display:block }
+.tb-rail-tool { position:relative; flex-direction:column; gap:1px; width:max(42px,var(--mobile-target)); height:max(42px,var(--mobile-target)); padding:0 }
+.tb-rail-tool > b { color:var(--mobile-slot); font:700 12px/1 var(--mobile-font-body); white-space:nowrap; overflow-wrap:normal }
+.tb-rail-tool > i { position:absolute; right:4px; bottom:4px; border:3px solid; border-block-start-color:transparent; border-inline-start-color:transparent }
+.tb-rail[data-side="left"] .tb-rail-tool > i { right:auto; left:4px; scale:-1 1 }
+.tb-rail .tb-popover[data-side="right"] { left:calc(100% + 14px) }
+.tb-rail[data-side="left"] .tb-popover { left:auto; right:calc(100% + 14px) }
+.tb-rail-gap { width:30px; height:1px; background:var(--ui-edge) }
+
+/* ── Reinforcements and the end of the fight ── */
+.tb-waves { position:relative; display:grid; justify-items:start; gap:7px }
+.tb-wave-list { display:grid; gap:7px; max-width:320px }
+.tb-wave-list > .tb-wave { justify-content:start }
+.tb-waves[data-made] .tb-wave[data-id]:not([data-called]) { opacity:.5 }
+.tb-wave { min-height:max(42px,var(--mobile-target)); max-width:100%; padding:0 11px; border-color:var(--mobile-reaction); background:var(--ui-panel-glass); color:var(--mobile-reaction) }
+.tb-wave-faces { flex:none; display:flex; align-items:center; gap:4px }
+.tb-wave-name { max-width:150px; overflow:hidden; color:var(--mobile-ink); text-overflow:ellipsis; white-space:nowrap }
+.tb-wave b { font:700 14px/1.2 var(--mobile-font-title); white-space:nowrap; overflow-wrap:normal }
+.tb-wave-round { flex:none }
+.tb-end { width:max(42px,var(--mobile-target)); height:max(42px,var(--mobile-target)); border-color:var(--ui-edge); border-radius:12px; background:var(--ui-panel-low) }
+.tb-over {
+  display:grid; justify-items:center; gap:14px; box-sizing:border-box; width:max-content; max-width:100%; padding:24px 34px;
+  border:1px solid var(--mobile-gold); border-radius:20px; background:var(--ui-panel); box-shadow:0 16px 60px color-mix(in srgb,var(--ui-shade) 80%,transparent); color:var(--mobile-ink);
+}
+.tb-over > strong { color:var(--mobile-title-ink); font:700 25px/1.25 var(--mobile-font-title); text-align:center }
+.tb-over > div { display:flex; flex-wrap:wrap; justify-content:center; gap:10px }
+.tb-over button { display:inline-flex; align-items:center; justify-content:center; gap:8px }
+
+@media (prefers-reduced-motion:no-preference) {
+  .tb-feet-bar > i { transition:width .3s }
+  .tb-turn-next { transition:box-shadow .2s }
+}

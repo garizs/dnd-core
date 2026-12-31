@@ -1,0 +1,103 @@
+/* What is known about a creature. */
+
+/* Who it is, what is known, how to learn more. Only the middle scrolls. */
+.ui-study-grid {
+  display:grid; height:100%; color:var(--mobile-ink); background:var(--ui-panel-deep);
+  grid-template-columns:calc(200px + env(safe-area-inset-left,0px)) minmax(0,1fr) calc(196px + env(safe-area-inset-right,0px));
+}
+.ui-study-who {
+  display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; min-height:0; overflow:hidden auto; text-align:center;
+  padding:10px 10px 10px calc(env(safe-area-inset-left,0px) + 10px); background:radial-gradient(circle at 50% 36%,var(--ui-study),var(--ui-study-deep) 40%,var(--ui-panel-deep) 76%);
+}
+.ui-study-who > .ui-face { flex:none; border-radius:50%; box-shadow:0 0 34px color-mix(in srgb,var(--c,var(--ui-edge)) 40%,transparent) }
+.ui-study-who > h2 { max-width:100%; font-size:20px; line-height:1.18; hyphens:auto }
+.ui-study-who > p { margin:0; font-size:13px; color:var(--mobile-secondary) }
+.ui-study-wound { padding:3px 11px; border-radius:12px; background:var(--ui-panel-deep); color:var(--ui-map-risk); font-size:14px; font-weight:650 }
+.ui-study-mood { display:flex; align-items:center; gap:6px; color:var(--mobile-gold); font-size:13.5px; font-weight:650; text-align:start }
+.ui-study-mood > svg { flex:none }
+
+.ui-study-body {
+  min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; touch-action:pan-y; padding:14px 18px 18px;
+  background:var(--ui-panel); border:solid color-mix(in srgb,var(--ui-frame) 45%,transparent); border-width:0 1px;
+}
+.ui-study-part > h3 { display:flex; align-items:center; gap:10px; margin:12px 0 8px; font-size:15px; color:var(--mobile-gold) }
+.ui-study-part > h3::before, .ui-study-part > h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--mobile-gold) 40%,transparent)) }
+.ui-study-part > h3::after { transform:scaleX(-1) }
+.ui-study-part:not([data-known]) > h3 { margin:9px 0; color:var(--ui-muted) }
+.ui-study-lock { display:inline-grid }
+.ui-study-part > p { margin:6px 0 0; font-size:14px; line-height:1.4; color:var(--mobile-secondary); text-align:center }
+/* The spells of a caster stand under its trait line by line. */
+.ui-study-part > .ui-study-trait { text-align:start; white-space:pre-line }
+.ui-study-trait > b { color:var(--mobile-ink) }
+.ui-study-lines { display:grid; gap:7px }
+.ui-study-lines > span { display:flex; align-items:center; gap:10px; font-weight:600 }
+
+/* The same numbers for the player and for the GM. */
+.ui-vitals { display:flex; justify-content:center; align-items:center; gap:6px 24px; flex-wrap:wrap }
+.ui-vitals > span { display:flex; align-items:center; gap:6px; color:var(--mobile-secondary) }
+.ui-vitals b { font:700 19px/1.2 var(--mobile-font-title); color:var(--mobile-ink); white-space:nowrap }
+.ui-vitals > span:not([data-known]) b { color:var(--ui-muted) }
+.ui-vitals > .ui-vitals-ac { position:relative; justify-content:center; width:44px; height:46px; color:var(--mobile-gold) }
+.ui-vitals-ac > svg { position:absolute; inset:1px 0 auto }
+.ui-vitals-ac > b { position:relative; font-size:17px }
+.ui-guards { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 10px; padding-bottom:7px }
+.ui-guards > span {
+  position:relative; display:grid; place-items:center; min-width:42px; height:44px; background:var(--ui-panel-low);
+  border:1px solid var(--ui-edge); border-radius:6px 6px 20px 20px;
+}
+.ui-guards > span > small { padding:0 8px 6px }
+.ui-guards b {
+  position:absolute; bottom:-7px; min-width:20px; padding:0 3px; border-radius:8px; background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--mobile-gold);
+  color:var(--mobile-gold); font:700 12px/16px var(--mobile-font-body); text-align:center; white-space:nowrap;
+}
+.ui-guards > [data-how=weak] { border-color:var(--ui-danger) }
+.ui-guards > [data-how=weak] b { color:var(--ui-danger-ink); box-shadow:0 0 0 1px var(--ui-danger) }
+.ui-six { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; text-align:center }
+.ui-six > span { position:relative; display:grid; gap:1px }
+.ui-six small { font-size:12px; font-weight:650; color:var(--mobile-secondary); white-space:nowrap }
+.ui-six b { font:700 20px/1.25 var(--mobile-font-title); white-space:nowrap }
+.ui-six .ui-six-save { font:650 14px/1.3 var(--mobile-font-body); color:var(--mobile-secondary) }
+
+.ui-study-ways { display:flex; flex-direction:column; justify-content:flex-end; gap:9px; min-height:0; padding:56px calc(env(safe-area-inset-right,0px) + 9px) 14px 9px }
+.ui-study-ways > small { color:var(--mobile-gold); font-weight:650; line-height:1.25; text-align:center }
+/* The reason that can be tapped: the same gold as the plate of a roll that waits on the map. */
+.ui-study-wait {
+  display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:5px 8px;
+  border:1.5px solid var(--mobile-gold); border-radius:16px; background:var(--ui-panel); color:var(--mobile-gold); font-weight:650; line-height:1.25;
+}
+.ui-study-wait > svg { flex:none }
+.ui-study-way {
+  position:relative; display:grid; grid-template-columns:24px minmax(0,1fr); align-items:center; gap:0 7px; min-height:56px; padding:5px 8px 6px 9px;
+  border:1.5px solid var(--mobile-action); border-radius:16px; background:var(--ui-panel); color:var(--mobile-ink); text-align:start; font-weight:650;
+}
+.ui-study-way > svg { grid-row:1/3; color:var(--mobile-gold) }
+.ui-study-way > span { font-size:12.5px; letter-spacing:-.01em; line-height:1.3; white-space:nowrap }
+.ui-study-way > b { font:700 19px/1.1 var(--mobile-font-title); color:var(--mobile-gold); white-space:nowrap }
+.ui-study-way > i {
+  position:absolute; right:-4px; top:-7px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%;
+  background:var(--ui-panel-deep); box-shadow:0 0 0 1px var(--mobile-action); color:var(--mobile-action); font:400 12px/1 system-ui,sans-serif;
+}
+.ui-study-way:disabled { opacity:.38 }
+.ui-study-close {
+  position:absolute; right:calc(env(safe-area-inset-right,0px) + 10px); top:8px; width:46px; height:44px; padding:0;
+  border:1px solid var(--ui-edge); border-radius:14px; background:var(--ui-panel); color:var(--mobile-ink);
+}
+@media (max-height:361px) {
+  .ui-study-grid { grid-template-columns:calc(150px + env(safe-area-inset-left,0px)) minmax(0,1fr) calc(192px + env(safe-area-inset-right,0px)) }
+  /* The size of the portrait is written in the element. */
+  .ui-study-who > .ui-face { --size:84px !important }
+  .ui-study-who > .ui-face .game-art { width:84% !important; height:84% !important }
+  .ui-study-who > h2 { font-size:17px }
+  .ui-study-ways { gap:6px; padding-bottom:9px }
+  .ui-study-way { min-height:48px }
+}
+
+/* A part that has just been learned. */
+.ui-study [data-fresh] { outline:2px solid var(--mobile-gold); outline-offset:4px; border-radius:10px }
+@media (prefers-reduced-motion:no-preference) {
+  .ui-study [data-fresh] { outline-color:transparent; animation:ui-learned 1.6s ease-out }
+}
+@keyframes ui-learned {
+  0% { opacity:0; transform:translateY(8px); filter:brightness(2.2) }
+  30% { opacity:1; transform:none; filter:brightness(1.7); outline-color:var(--mobile-gold) }
+}

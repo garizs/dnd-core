@@ -1,8 +1,8 @@
-import { effectRoll } from "./dice.js";
+import { formatDice } from "./notation.js";
+import { attackFace, effectRoll, parseDice, criticalDice } from "./dice.js";
 // SRD 5.1 pp. 25, 94, 358–359. Automatic critical effects require a hit.
 export function attackOutcome(natural, total, ac, critFrom = 20, criticalOnHit = false) {
-    const critical = natural >= critFrom;
-    const hit = natural !== 1 && (critical || total >= ac);
+    const { hit, critical } = attackFace(natural, total, ac, critFrom);
     return { hit, critical: hit && (critical || criticalOnHit) };
 }
 // PHB 2014 pp. 7, 196–197. Apply resistance once, then vulnerability.
@@ -12,25 +12,68 @@ export function adjustedDamage(amount, flags) {
     const reduced = flags.resistant ? Math.floor(amount / 2) : amount;
     return Math.max(0, flags.vulnerable ? 2 * reduced : reduced);
 }
+/** PHB RU, с. 261. Урон, который не опускает ниже 1 хита, снимает не больше, чем есть сверх него. */
+export function sparing(parts, health, form = 0) {
+    let left = health.current ? health.current + (health.temp ?? 0) + form - 1 : Infinity;
+    return parts.map(part => { const amount = Math.min(part.amount, left); left -= amount; return { ...part, amount }; });
+}
+/** PHB RU, с. 196, 216. У одновременных снарядов общий бросок. Число попаданий меняет
+ * урон перед защитами, не грани и не число костей в запросе к игроку. */
+export const projectileDamage = (amount, hits) => amount * hits;
+export const projectileParts = (parts, hits) => hits === 1 ? parts
+    : parts.map(({ type, roll }) => ({ type, roll: { kind: "fixed", total: projectileDamage(roll.total, hits) } }));
+export const weaponOf = ([first, ...rest]) => ({
+    damage: first.dice, damageType: first.type, extraCritical: first.extraCritical,
+    extraDamage: rest.map(({ dice, type, apart }) => ({ dice, type: type, ...(apart && { apart }) }))
+});
 /** Resolve one hit. The base expression already includes the ability modifier.
  * Never combine distinct types before defences or round same-type dice separately. */
-export function rollWeaponDamage(weapon, face, critical = false) {
+export function rollWeaponDamage(weapon, face, critical = false, again) {
     const parts = [];
-    for (const { type, dice } of [{ type: weapon.damageType, dice: weapon.damage }, ...weapon.extraDamage ?? []]) {
-        const roll = effectRoll(dice, face, critical);
+    // Перебрасывают только кости самого оружия: добавки идут следом.
+    const own = sides => { const first = face(sides); if (!again || first > again.upTo)
+        return first; again.seen?.(first); return face(sides); };
+    for (const { type, dice, apart } of [{ type: weapon.damageType, dice: weapon.damage, apart: undefined }, ...weapon.extraDamage ?? []]) {
+        const more = critical && !parts.length && weapon.extraCritical;
+        const roll = more ? effectRoll(formatDice(criticalDice(parseDice(dice), true, parseDice(more))), parts.length ? face : own) : effectRoll(dice, parts.length ? face : own, critical && !apart);
         if (!roll)
             return;
         parts.push({ type, roll });
     }
     return parts;
 }
-export function applyDamageTypes(parts, defenses) {
+/** Часть урона снята до защит: вычет ауры, магическая преграда. С какого типа начать, решает стол, иначе по порядку частей. */
+export function absorb(parts, available, first, types) {
+    let left = available;
+    const order = first ? [...parts.filter(p => p.type === first), ...parts.filter(p => p.type !== first)] : parts;
+    const after = order.map(p => {
+        const off = types && !types.includes(p.type) ? 0 : Math.max(0, Math.min(left, p.amount));
+        left -= off;
+        return { ...p, amount: p.amount - off };
+    });
+    return { after, absorbed: available - left };
+}
+/** Одинаковые типы складываются, затем половина за успех, затем вычеты, сопротивление и уязвимость, каждый раз вниз
+ *  (правила 5.13 и 5.14, PHB RU, с. 7 и 197). Разные типы делятся порознь. */
+export function applyDamageTypes(parts, defenses, { half, dodged, less = 0, first, reductions = [] } = {}) {
     const byType = new Map();
     for (const { type, roll } of parts)
         byType.set(type, (byType.get(type) ?? 0) + roll.total);
-    const amounts = Array.from(byType, ([type, raw]) => ({ type, raw, amount: adjustedDamage(raw, defenses.get(type) ?? {}) }));
+    const divisor = (half ? 2 : 1) * (dodged ? 2 : 1);
+    const dealt = Array.from(byType, ([type, raw]) => ({ type, raw, amount: Math.floor(raw / divisor) }));
+    let after = less ? absorb(dealt, less, first).after : dealt;
+    for (const { amount, types } of reductions)
+        if (amount)
+            after = absorb(after, amount, undefined, types).after;
+    const amounts = after.map(({ type, raw, amount }) => ({ type, raw, amount: adjustedDamage(amount, defenses.get(type) ?? {}) }));
     return { amounts, total: amounts.reduce((sum, row) => sum + row.amount, 0) };
 }
+export const damageAmounts = (parts, defenses, base = {}) => (now, raw = false) => {
+    const worn = raw ? new Map() : now?.half || now?.resist.length ? new Map(Array.from(defenses, ([kind, flags]) => [kind, now.half || now.resist.includes(kind) ? { ...flags, resistant: true } : flags])) : defenses;
+    const reductions = now ? [...base.reductions ?? [], ...now.reductions] : base.reductions;
+    return applyDamageTypes(parts, worn, { ...base, reductions }).amounts.map(({ type, amount }) => ({ type, amount: now?.none ? 0 : amount }));
+};
+export const damageTotal = (parts) => parts.reduce((sum, part) => sum + part.amount, 0);
 /** Preserve individual groups for a client that animates a single damage roll. */
 export function combinedRoll(parts) {
     if (parts.length === 1)

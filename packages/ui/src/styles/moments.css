@@ -1,0 +1,151 @@
+/* Questions, death saves, rest and results. */
+
+/* Two scales of three. A filled mark is solid, an empty one is an outline, so the colour is not needed. */
+.ui-death { --mark:30px; display:inline-flex; align-items:center; gap:calc(var(--mark) * .6); color:var(--mobile-ink); vertical-align:middle }
+.ui-death[data-size=panel] { --mark:20px }
+.ui-death[data-size=tv] { --mark:52px }
+.ui-death > b { font:700 16px/1.25 var(--mobile-font-title); text-align:center }
+.ui-death[data-size=panel] > b { font-size:14px }
+.ui-death[data-size=tv] > b { font-size:var(--ui-tv-text) }
+.ui-death-scale { display:inline-flex; flex:none; gap:calc(var(--mark) * .22); --ink:var(--mobile-action) }
+.ui-death-scale[data-kind=fail] { --ink:var(--ui-danger) }
+.ui-death-scale > i {
+  display:grid; place-items:center; width:var(--mark); height:var(--mark); border:max(1.5px,calc(var(--mark) * .08)) solid var(--ui-gone); border-radius:50%;
+  color:var(--ui-gone); font:700 calc(var(--mark) * .5)/1 var(--mobile-font-body);
+}
+.ui-death-scale > i[data-on] { border-color:var(--ink); background:var(--ink); color:var(--ui-panel-deep) }
+
+.play-down-haze { position:absolute; inset:0; pointer-events:none; background:color-mix(in srgb,var(--ui-panel-deep) 40%,transparent); box-shadow:inset 0 0 130px 40px var(--ui-fallen) }
+/* At the bottom: the fallen hero and whoever stands over him stay in sight. */
+.play-down { --mark:28px; display:flex; justify-content:center; gap:16px; min-height:64px; padding:7px 16px; text-align:center }
+.play-down-who { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 10px; min-width:0; max-width:210px; font:700 16px/1.25 var(--mobile-font-title); text-align:center }
+.play-down-who > b { font:inherit }
+@media (max-width:600px) { .play-down { --mark:22px; gap:10px; padding-inline:12px } }
+/* What can still be done lying there. */
+.play-down-can { color:var(--mobile-positive); font-size:15px }
+.play-down[data-fate=stable] .ui-face-disc { border-color:var(--mobile-positive) }
+
+/* What acts on the hero: a small pile over the map. */
+.ui-effects-pile {
+  display:inline-flex; align-items:center; justify-content:center; min-width:44px; height:44px; padding:0 8px; border:0; border-radius:14px;
+  background:color-mix(in srgb,var(--ui-panel-deep) 72%,transparent); color:var(--mobile-ink);
+}
+.ui-effects-pile > span { position:relative; display:grid; border-radius:9px; background:var(--ui-panel-deep); box-shadow:0 0 0 1.5px var(--tone) }
+.ui-effects-pile > span + span { margin-left:-6px }
+.ui-effects-pile > b { margin-left:7px; font:700 14px/1 var(--mobile-font-title); white-space:nowrap }
+.ui-effects-pile > [data-tone] { --tone:var(--mobile-positive); --bed:var(--ui-panel-deep) }
+.ui-effects-pile > [data-tone=bad] { --tone:var(--ui-danger-ink) }
+.ui-effects-pile > [data-tone=own] { --tone:var(--mobile-gold) }
+.ui-effects-sign {
+  position:absolute; right:-4px; bottom:-5px; z-index:1; display:grid; place-items:center; width:15px; height:15px; border-radius:50%;
+  background:var(--bed); box-shadow:0 0 0 1px var(--tone); color:var(--tone); font:700 12px/1 var(--mobile-font-body);
+}
+/* Beside the portrait. The left hand keeps "End turn" there. */
+[data-surface=play] > .ui-effects-pile { position:absolute; left:calc(max(8px,env(safe-area-inset-left)) + 144px); top:7px }
+[data-surface=play]:has(> .play-end[data-hand=left]) > .ui-effects-pile { left:calc(max(8px,env(safe-area-inset-left)) + 210px) }
+
+/* The list and the set live in the personal sheet too, in both themes. */
+.ui-effects { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0; padding:0; list-style:none }
+.ui-effects > li {
+  display:grid; grid-template-columns:46px minmax(0,1fr); align-items:start; gap:12px; padding:10px 12px; color:var(--text);
+  background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--tone); border-radius:12px;
+}
+.ui-effects > [data-tone] { --tone:var(--good); --bed:var(--surface) }
+.ui-effects > [data-tone=bad] { --tone:var(--bad) }
+.ui-effects > [data-tone=own] { --tone:var(--accent) }
+.ui-effects-art { position:relative; display:grid }
+.ui-effects > li > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; min-width:0 }
+.ui-effects > li > div > b { font:700 1.04rem/1.25 var(--mobile-font-title) }
+.ui-effects em { font-style:normal; font-size:.8125rem; color:var(--accent) }
+.ui-effects p { flex:1 0 100%; margin:0; font-size:.875rem; line-height:1.35 }
+.ui-effects-what { display:grid; flex:1 1 auto; gap:4px; font-size:.875rem; line-height:1.35 }
+.ui-effects-what:empty { display:none }
+.ui-effects small { flex:1 0 100%; color:var(--text-2) }
+.ui-effects button { margin-top:6px }
+.ui-effects-none { margin:0; color:var(--text-2) }
+
+.ui-set { position:relative; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; color:var(--text) }
+.ui-set[data-on] { border-color:var(--accent); background:var(--accent-bg) }
+.ui-set-main { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; width:100%; padding:11px 12px; border:0; border-radius:inherit; background:none; color:inherit; text-align:start }
+.ui-set-name { display:flex; align-items:center; gap:8px }
+.ui-set:has(> .ui-set-edit) .ui-set-name { min-height:26px; padding-right:40px }
+.ui-set-name > b { min-width:0; font:700 1.03rem/1.25 var(--mobile-font-title) }
+.ui-set-name > svg { flex:none; color:var(--accent) }
+.ui-set-name > .res-balance { flex:none; margin-left:auto; font-weight:650; white-space:nowrap }
+.ui-set-main > small { color:var(--text-2); line-height:1.35 }
+.ui-set-arts { display:flex; flex-wrap:wrap; gap:5px }
+.ui-set-arts > :is([data-state=over], [data-state=missing]) { opacity:.4; filter:grayscale(1) }
+.ui-set-main > em { font-style:normal; font-size:.8125rem; font-weight:600; color:var(--accent) }
+.ui-set-edit { position:absolute; right:2px; top:2px; width:44px; height:44px; border:0; background:none; color:var(--text-2) }
+
+/* Outside a fight. */
+.play-free { position:absolute; right:calc(env(safe-area-inset-right,0px) + 16px); bottom:calc(env(safe-area-inset-bottom,0px) + 16px); display:flex; align-items:flex-end; gap:12px }
+.play-free[data-hand=left] { right:auto; left:calc(env(safe-area-inset-left,0px) + 16px); flex-direction:row-reverse }
+.play-free > button {
+  display:grid; justify-items:center; align-content:center; gap:2px; width:70px; height:70px; padding:0; border:2px solid var(--ui-frame); border-radius:50%;
+  background:var(--ui-panel-glass); color:var(--mobile-ink); font-size:12px; font-weight:650; white-space:nowrap;
+}
+.play-free > :is([data-part=acts],[data-part=hide]):not([data-main]) { font-size:12px; letter-spacing:-.03em }
+.play-free > [data-main] { width:88px; height:88px; border-color:var(--mobile-gold); font-size:13px }
+/* A narrow phone: the plate of a roll lies over the row of buttons, not on them. */
+@media (orientation:landscape) and (max-width:700px) {
+  .play-battle:has(.play-free) > .play-roll:not([data-corner]) { bottom:calc(env(safe-area-inset-bottom,0px) + 112px) }
+}
+.play-skills > .play-screen-body {
+  display:flex; flex-direction:column; gap:7px;
+  padding:8px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 10px) max(14px,env(safe-area-inset-left));
+}
+.play-skills header { display:flex; flex:none; align-items:center; justify-content:space-between }
+.play-skills header h2 { font-size:20px }
+.play-skills header > button { width:46px; height:44px; border:1px solid var(--ui-edge); border-radius:13px; background:var(--ui-panel); color:var(--mobile-ink) }
+.play-skills-grid { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(44px,1fr); gap:6px }
+.play-skills-grid > button {
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; padding:0 13px; border:1px solid var(--ui-edge); border-radius:12px;
+  background:var(--ui-panel); color:var(--mobile-ink); font-size:14px; font-weight:650; line-height:1.15; text-align:start; overflow-wrap:normal;
+}
+.play-skills-grid > button > b { flex:none; font:700 18px/1 var(--mobile-font-title); color:var(--mobile-gold); white-space:nowrap }
+.play-skills-grid > [data-proficient] { border-color:var(--mobile-gold) }
+.play-skills-grid > [data-proficient]::before { content:""; position:absolute; left:4px; top:4px; width:6px; height:6px; border-radius:50%; background:var(--mobile-gold) }
+@media (orientation:portrait) { .play-skills-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-height:361px) {
+  .play-skills > .play-screen-body { gap:5px; padding-top:6px; padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px) }
+  .play-skills-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px }
+  .play-skills-grid > button { padding:0 9px 0 12px; font-size:12.5px; letter-spacing:-.01em }
+}
+/* The list of bodies: rows with a picture and numbers, one column or as many as fit. */
+.ui-forms { display:flex; flex-direction:column; gap:7px; min-width:0; min-height:0; height:100%; color:var(--mobile-ink) }
+.ui-forms header { display:flex; flex:none; align-items:center; gap:10px }
+.ui-forms h2 { flex:1; min-width:0; font-size:20px }
+.ui-forms h3 { grid-column:1/-1; margin:4px 2px 0; color:var(--mobile-secondary); font-family:inherit; font-size:13px; font-weight:650; line-height:1.2 }
+.ui-forms header > button { width:46px; height:44px; border:1px solid var(--ui-edge); border-radius:13px; background:var(--ui-panel); color:var(--mobile-ink) }
+.ui-form-ways, .ui-form-filters > span { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+.ui-form-filters { display:flex; flex:none; flex-wrap:wrap; gap:6px 16px }
+.ui-form-filters small { white-space:nowrap; color:var(--mobile-secondary); font-size:13px }
+.ui-form-ways > button, .ui-form-filters button {
+  min-width:44px; min-height:44px; padding:0 10px; border:1px solid var(--ui-edge); border-radius:12px; background:var(--ui-panel); color:var(--mobile-ink); font-size:14px; font-weight:650; white-space:nowrap;
+}
+.ui-forms button[aria-pressed=true] { border-color:var(--mobile-gold); color:var(--mobile-gold) }
+.ui-form-filters button:disabled { opacity:.4 }
+.ui-form-list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); grid-auto-rows:max-content; align-content:start; gap:6px }
+.ui-form {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; min-width:0; min-height:64px; padding:6px 12px 6px 8px;
+  border:1px solid var(--ui-edge); border-radius:12px; background:var(--ui-panel); color:var(--mobile-ink); text-align:start;
+}
+.ui-form[aria-disabled=true] { color:var(--mobile-secondary) }
+.ui-form[aria-disabled=true] > .game-art { filter:grayscale(1); opacity:.6 }
+.ui-form-copy { display:grid; gap:3px; min-width:0 }
+.ui-form-name { font:700 15px/1.15 var(--mobile-font-title); overflow-wrap:anywhere }
+.ui-form-line { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:15px; font-variant-numeric:tabular-nums }
+.ui-form-fact { display:inline-flex; align-items:center; gap:4px; white-space:nowrap }
+.ui-form-fact:is([data-fact=fly],[data-fact=swim],[data-fact=climb]) { color:var(--mobile-secondary); font-size:13px }
+.ui-form-end { display:flex; max-width:88px; font-size:13px; text-align:end }
+@media (orientation:portrait) { .ui-form-filters > [data-part=danger] { width:100%; flex-wrap:nowrap; gap:4px } .ui-form-filters > [data-part=danger] > button { min-width:0; flex:1 1 38px; padding:0 4px } }
+.play-forms > .play-screen-body {
+  padding:8px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 10px) max(14px,env(safe-area-inset-left));
+}
+.play-dice-wait { display:grid; place-items:center; opacity:.55 }
+
+@media (prefers-reduced-motion:no-preference) {
+  .play-dice-wait > .game-art { animation:play-dice-wait 1.6s ease-in-out infinite alternate }
+}
+@keyframes play-dice-wait { to { transform:translateY(-4px) } }

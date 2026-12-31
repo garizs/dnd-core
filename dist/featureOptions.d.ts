@@ -1,5 +1,14 @@
 import type { Catalog, Feature, Spell } from "./catalog.js";
 import type { CharacterBuild as Character, ClassEntry } from "./model.js";
+export declare const trainingOf: (id: string) => {
+    since?: number;
+    learn?: {
+        from: string;
+        n: number;
+    };
+} | undefined;
+import { type Effect } from "./effects.js";
+/** A row with a feature belongs to one option of the subclass: the land of a circle, the kind of a genie. */
 export declare function subclassSpells(c: Character, e: ClassEntry, cat: Catalog): {
     spell: string;
     level: number;
@@ -7,8 +16,14 @@ export declare function subclassSpells(c: Character, e: ClassEntry, cat: Catalog
 }[];
 export declare function optionalFeature(f: Feature): boolean | undefined;
 export declare function featureCount(f: Feature, level: number, catalog: Catalog): number;
-export declare function availableAt(parent: Feature, option: Feature): number;
-export declare function optionRestriction(c: Character, f: Feature, opt: Feature, level: number, catalog: Catalog): string | undefined;
+export declare function availableAt(parent: Pick<Feature, "id">, option: Pick<Feature, "level">): number;
+/** Тот же список, что у класса, с собственным ключом и количеством выборов. */
+export declare function taughtFeature(c: Character, key: string, choice: Extract<Effect, {
+    k: "featureChoice";
+}>, catalog: Catalog): Feature | undefined;
+export declare function optionRestriction(c: Character, f: Feature, opt: Feature, level: number, catalog: Catalog, active?: readonly {
+    feature: Feature;
+}[]): string | undefined;
 export declare const divineMagic = "divine-soul-divine-magic";
 export declare const affinities: Record<string, string>;
 export declare function divineLevel(c: Character): number;
