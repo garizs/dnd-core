@@ -1,4 +1,4 @@
-// Путь, рельеф, протискивание и цена движения. Номер в названии — правило из свода; страницы книг в исходниках.
+// Путь, рельеф, протискивание и цена движения. Страницы книг в исходниках.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { distance, feetPerCell, samePoint } from '@garizs/dnd-core/geometry/grid';
@@ -67,7 +67,7 @@ test('Преследование сквозь преграду и существ
   assert.equal(road.to({ x: 4, y: 0 }).cost, 35);
 });
 
-test('2.1, 2.2: через союзника за двойную цену, остановиться на нём нельзя', () => {
+test('Через союзника за двойную цену, остановиться на нём нельзя', () => {
   const row = field('...'), ally = figure('ally', 'medium', 'party', 1, 0);
   const p = plan(row, hero(), [ally]);
   assert.equal(p.to({ x: 2, y: 0 }).cost, 15);
@@ -82,7 +82,7 @@ test('2.1, 2.2: через союзника за двойную цену, ост
   assert.deepEqual([['party', 'enemy'], ['enemy', 'neutral'], ['party', 'party']].map(([a, b]) => hostileSides(a, b)), [true, false, false]);
 });
 
-test('2.3: через врага проходит тот, кто на две категории больше или меньше', () => {
+test('Через врага проходит тот, кто на две категории больше или меньше', () => {
   const row = field('...'), foe = figure('foe', 'medium', 'enemy', 1, 0);
   assert.equal(cost(row, 2, 0, hero('medium'), [foe]), undefined);
   assert.equal(cost(row, 2, 0, hero('small'), [foe]), undefined);
@@ -104,7 +104,7 @@ test('Рой встаёт в чужое место, и к нему встают'
   assert.equal(cost(row, 1, 0, hero(), [bats, { ...orc, id: 'second' }]), undefined);
 });
 
-test('2.4: через тело не пройти никому', () => {
+test('Через тело не пройти никому', () => {
   const row = field('...'), body = figure('body', 'medium', 'enemy', 1, 0, { corpse: true });
   for (const size of ['tiny', 'medium']) for (const side of ['party', 'enemy', 'neutral']) {
     assert.equal(cost(row, 2, 0, { ...hero(size), side }, [body]), undefined);
@@ -134,7 +134,7 @@ test('С тела, которое легло под идущего, он схо�
   assert.equal(plan(field('....', '....'), hero('large', 0, 0), [{ ...body, x: 1, y: 0 }]).within(60).has('B1'), false);
 });
 
-test('2.2, 2.5: несколько причин замедления считаются один раз', () => {
+test('Несколько причин замедления считаются один раз', () => {
   assert.equal(cost(field('.~'), 1, 0), 10);
   assert.equal(cost(field('.~.'), 2, 0, hero(), [figure('ally', 'medium', 'party', 1, 0)]), 15);
   assert.equal(cost(field('.~~'), 2, 0, hero(), [figure('ally', 'medium', 'party', 1, 0)]), 20);
@@ -144,7 +144,7 @@ test('2.2, 2.5: несколько причин замедления счита�
   assert.equal(cost(field('.~'), 1, 0, hero(), [], { checked: false }), 5);
 });
 
-test('2.6: ползком и вставание', () => {
+test('Ползком и вставание', () => {
   assert.equal(moveRate({}), 1);
   assert.equal(cost(field('..~'), 2, 0, hero(), [], { rate: moveRate({ prone: true }) }), 25);
   assert.equal(standCost(25), 12);
@@ -152,7 +152,7 @@ test('2.6: ползком и вставание', () => {
   assert.deepEqual([18, 19].map(spent => canStand(25, spent, 30)), [true, false]);
 });
 
-test('2.7: Большой протискивается в проход шириной в клетку', () => {
+test('Большой протискивается в проход шириной в клетку', () => {
   const rooms = field('.......', '..###..');
   const large = hero('large'), start = { x: 0, y: 0 }, end = { x: 5, y: 0 };
   assert.equal(cost(rooms, 5, 0, large), undefined);
@@ -182,7 +182,7 @@ test('2.7: Большой протискивается в проход шири�
   assert.equal(inside.to(start).cost, 20);
 });
 
-test('2.7: сжатие не переносит бесплатно, цена узкого шага складывается с остальными', () => {
+test('Сжатие не переносит бесплатно, цена узкого шага складывается с остальными', () => {
   const open = field('......', '......', '......'), large = hero('large');
   assert.deepEqual([1, 2, 3, 4].map(x => cost(open, x, 0, large, [], { squeeze: true })), [5, 10, 15, 20]);
   // Ползком по трудному проходу: фут за фут, ползком, протиснувшись и местность.
@@ -205,7 +205,7 @@ test('2.7: сжатие не переносит бесплатно, цена у�
   assert.equal(via.to({ x: 0, y: 0 }).cost, 40);
 });
 
-test('2.9: диагональ не срезает угол стены', () => {
+test('Диагональ не срезает угол стены', () => {
   assert.equal(cost(field('..', '..'), 1, 1), 5);
   assert.equal(cost(field('.#', '..'), 1, 1), 10);
   assert.equal(cost(field('.#', '#.'), 1, 1), undefined);
@@ -215,7 +215,7 @@ test('2.9: диагональ не срезает угол стены', () => {
   assert.equal(spansWall({ x: 0, y: 0, width: 1 }, board, ground.blocked), false);
 });
 
-test('2.13: прыжок, лазание и плавание', () => {
+test('Прыжок, лазание и плавание', () => {
   assert.deepEqual(jump(15, true), { long: 15, high: 5 });
   assert.deepEqual(jump(15, false), { long: 7, high: 2 });
   assert.deepEqual(jump(1, true), { long: 1, high: 0 });
@@ -225,13 +225,13 @@ test('2.13: прыжок, лазание и плавание', () => {
   assert.equal(cost(field('.~'), 1, 0, hero(), [], { rate: moveRate({ slow: true }) }), 15);
 });
 
-test('2.14: падение', () => {
+test('Падение', () => {
   assert.deepEqual(fall(25), { dice: { n: 2, d: 6 }, type: 'bludgeoning' });
   assert.deepEqual([0, 9, 10, 300].map(feet => fall(feet).dice.n), [0, 0, 1, 20]);
   assert.deepEqual([0, 1].map(fallsProne), [false, true]);
 });
 
-test('2.15: лестница, крутой край и уступ', () => {
+test('Лестница, крутой край и уступ', () => {
   const across = (kind, line = '..', more) => {
     const { board, ground } = field(line);
     return cost({ board, ground: { ...ground, relief: relief({ '0,0,E': kind }) } }, 1, 0, hero(), [], more);

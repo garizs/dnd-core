@@ -5,7 +5,7 @@ export interface Turnable {
     dex: number;
     hero?: boolean;
 }
-/** Порядок для sort: больше итог, больше Ловкость, герой раньше моба. По id — чтобы у равных порядок был один и тот же (правило 8.4). */
+/** Порядок для sort: больше итог, больше Ловкость, герой раньше моба. По id — чтобы у равных порядок был один и тот же. */
 export declare function byInitiative(a: Turnable, b: Turnable): number;
 export type Initiative = {
     order: string[];

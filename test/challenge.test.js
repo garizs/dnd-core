@@ -1,4 +1,4 @@
-// Опасность своего моба: DMG RU, с. 274–281, правила 10.1–10.10. Числа примеров из спеки и разведки вехи 3.
+// Опасность своего моба: DMG RU, с. 274–281.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { challenge, challengeNear, challenges } from '@garizs/dnd-core/challenge';
@@ -15,7 +15,7 @@ const plain = ({ hp, ac = 13, hit = 3, damage, cost = [], area, dc }) => ({ ...b
   outcome: { [dc ? 'fail' : 'hit']: [{ kind: 'damage', parts: [{ dice: { fixed: damage }, type: 'fire' }] }] } } }] });
 const rated = change => crOf(plain(change)).danger;
 
-test('9.13. Таблица: 34 строки подряд, мастерство и ближайшая строка', () => {
+test('Таблица: 34 строки подряд, мастерство и ближайшая строка', () => {
   assert.equal(challenges.length, 34);
   for (const [i, r] of challenges.entries()) if (i) for (const key of ['value', 'mastery', 'ac', 'hp', 'attack', 'damage', 'dc', 'xp']) assert.ok(r[key] >= challenges[i - 1][key], r.cr + ' ' + key);
   for (const r of challenges) assert.equal(masteryAt(r.cr), 2 + Math.max(0, Math.ceil(r.value / 4) - 1));

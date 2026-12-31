@@ -78,7 +78,7 @@ export interface Soak {
     first?: string;
 }
 /** Одинаковые типы складываются, затем половина за успех, затем вычеты, сопротивление и уязвимость, каждый раз вниз
- *  (правила 5.13 и 5.14, PHB RU, с. 7 и 197). Разные типы делятся порознь. */
+ *  (PHB RU, с. 7 и 197). Разные типы делятся порознь. */
 export declare function applyDamageTypes(parts: readonly DamagePart[], defenses: ReadonlyMap<string, Protection>, { half, dodged, less, first, reductions }?: Soak): {
     amounts: {
         type: string;

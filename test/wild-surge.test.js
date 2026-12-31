@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { resolve } from "../tools/battle/core.mjs";
 import { wave, wildSurge } from "./battle-wave-cast.mjs";
 
-test("К-3. Только заклинание чародея ненулевого круга, отказ мастера и к20 больше единицы",()=>{
+test("Только заклинание чародея ненулевого круга, отказ мастера и к20 больше единицы",()=>{
   for(const config of [{known:[]},{cls:"wizard"},{skill:"spell:blade-ward",slot:0},{skip:true},{
     decide:q=>q.sides===20?[20]:undefined,
   }]) {
@@ -13,7 +13,7 @@ test("К-3. Только заклинание чародея ненулевог�
   }
 });
 
-for(let face=1;face<=99;face+=2) test("К-3. Волна "+face+"–"+(face+1),()=>{
+for(let face=1;face<=99;face+=2) test("Волна "+face+"–"+(face+1),()=>{
   const row=wildSurge.rows.find(r=>r.to===face+1);
   assert.ok(row?.name);
   let first;

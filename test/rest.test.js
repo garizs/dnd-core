@@ -16,7 +16,7 @@ test('Кость хитов: минимум ноль, «Песнь отдыха�
   assert.deepEqual(hitDieRoll(1, -2, 4), { raw: -1, total: 3, healing: 4 });
 });
 
-test('13.2. Новый долгий отдых кончается не раньше чем через сутки после прошлого', () => {
+test('Новый долгий отдых кончается не раньше чем через сутки после прошлого', () => {
   assert.equal(longRestWait(undefined, 0), 0);
   assert.equal(longRestWait(4800, 4800), 960);
   assert.equal(longRestWait(4800, 4800 + 9595), 1);
@@ -24,7 +24,7 @@ test('13.2. Новый долгий отдых кончается не рань�
   assert.deepEqual(restMinutes, { short: 60, long: 480 });
 });
 
-test('13.2. Обычный сон, транс и отдых без сна, секунды на границе суток и округление Костей Хитов', () => {
+test('Обычный сон, транс и отдых без сна, секунды на границе суток и округление Костей Хитов', () => {
   const schedule = id => restSchedule(id ? [{ id }] : [], 'long');
   assert.deepEqual(schedule(), { minutes: 480, sleep: 360 });
   assert.deepEqual(schedule('trance'), { minutes: 240, sleep: 240 });
@@ -55,7 +55,7 @@ test('PHB, с. 68, 115. Восстановление считается по у�
   assert.equal(restExcess(before, attempt(0, 5), 'long', 0), 'slots');
 });
 
-test('13.2. Без выбора: короткий возвращает своё, долгий — всё и ступень истощения', () => {
+test('Без выбора: короткий возвращает своё, долгий — всё и ступень истощения', () => {
   const short = baseRest(hero(), 'short', 6), long = baseRest(hero(), 'long');
   assert.deepEqual(short.hp, { current: 16, max: 24, temp: 3 });
   assert.deepEqual([short.slots.used[0], short.pact.used, used(short, 'rage'), used(short, 'second-wind'), short.exhaustion], [2, 0, 2, 0, 2]);

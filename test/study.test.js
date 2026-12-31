@@ -1,4 +1,4 @@
-// Осмотр врага: навык по типу, сложность, что открывает бросок. TCE RU, с. 148, и домашние правила из examine.md.
+// Осмотр врага: навык по типу, сложность, что открывает бросок. TCE RU, с. 148, и домашние правила.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { creatures } from '@garizs/dnd-core/data/creatures';

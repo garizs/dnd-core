@@ -1,4 +1,4 @@
-// Сетка, стены и клетки области. Номер в названии — правило из свода; страницы книг в исходниках.
+// Сетка, стены и клетки области. Страницы книг в исходниках.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aimArea, areaCells, areaPolygon, cubeAngle, cubeAt, cubeFrom, cubeMiddle, effectCells, lineAway, lineBetween, lineFrom, placeArea, plainCube, sourceCell } from '@garizs/dnd-core/geometry/areas';
@@ -16,7 +16,7 @@ const has = (list, x, y) => list.some(c => c.x === x && c.y === y);
 
 const sphere = area('sphere', 4, 4, 10), cone = area('cone', 4, 4, 15), cube = area('cube', 4, 4, 10), line = area('line', 4, 4, 10);
 
-test('7.24: круг задевает клетку, закрытую хотя бы наполовину', () => {
+test('Круг задевает клетку, закрытую хотя бы наполовину', () => {
   // 4 × 4 без угловых: в угловой закрыто 0,32.
   for (const a of [sphere, { ...sphere, kind: 'cylinder', angle: 36.5, width: 999 }]) {
     assert.deepEqual(areaPolygon(a), []);
@@ -31,7 +31,7 @@ test('7.24: круг задевает клетку, закрытую хотя б
   assert.equal(cells({ ...sphere, size: threshold - 0.001 }), '');
 });
 
-test('7.24: ширина конуса равна расстоянию, касание углом не в счёт', () => {
+test('Ширина конуса равна расстоянию, касание углом не в счёт', () => {
   assert.deepEqual(areaPolygon(cone), [{ x: 4, y: 4 }, { x: 7, y: 2.5 }, { x: 7, y: 5.5 }]);
   assert.equal(cells(cone), 'G3 E4 F4 G4 E5 F5 G5 G6');
   assert.equal(cells({ ...cone, angle: 45 }), 'E5 F5 G5 E6 F6 G6 H6 E7 F7 G7 F8');
@@ -40,7 +40,7 @@ test('7.24: ширина конуса равна расстоянию, каса�
   assert.match(cells({ ...cone, angle: angle - 0.001 }), /E4/);
 });
 
-test('7.24: точка куба и линии стоит на ближней стороне', () => {
+test('Точка куба и линии стоит на ближней стороне', () => {
   assert.deepEqual(areaPolygon(cube), [{ x: 4, y: 3 }, { x: 6, y: 3 }, { x: 6, y: 5 }, { x: 4, y: 5 }]);
   assert.deepEqual([0, 90, 180, 270].map(angle => cells({ ...cube, angle })), ['E4 F4 E5 F5', 'D5 E5 D6 E6', 'C4 D4 C5 D5', 'D3 E3 D4 E4']);
   // Линия в 5 футов сдвинута на полклетки, в 10 точка стоит в середине стороны.
@@ -49,7 +49,7 @@ test('7.24: точка куба и линии стоит на ближней с�
 });
 
 // Ширина линии 5 футов — один ряд, 10 футов — два. PHB RU, с. 204.
-test('7.24: линия вдоль сетки задевает столько рядов, сколько в её ширине', () => {
+test('Линия вдоль сетки задевает столько рядов, сколько в её ширине', () => {
   const ways = [0, 90, 180, 270];
   assert.deepEqual(ways.map(angle => cells({ ...line, angle })), ['E5 F5', 'D5 D6', 'C4 D4', 'E3 E4']);
   assert.deepEqual([359.999, 89.999, 179.999, 269.999].map(angle => cells({ ...line, angle })), ['E4 F4', 'E5 E6', 'C5 D5', 'D3 D4']);
@@ -60,7 +60,7 @@ test('7.24: линия вдоль сетки задевает столько р�
   assert.equal(cells({ ...line, width: 8 }), 'E4 F4 E5 F5');
 });
 
-test('7.24: косая линия идёт по своим клеткам без пропусков и без лишнего ряда', () => {
+test('Косая линия идёт по своим клеткам без пропусков и без лишнего ряда', () => {
   assert.equal(cells({ ...line, size: 20, angle: 45 }), 'E5 F6 G7');
   assert.equal(cells({ ...line, size: 20, angle: 225 }), 'B2 C3 D4');
   assert.equal(cells({ ...line, size: 30, angle: Math.atan(0.5) * 180 / Math.PI }), 'E5 F5 F6 G6 H6 H7 I7');
@@ -86,7 +86,7 @@ test('7.24: косая линия идёт по своим клеткам без
   }
 });
 
-test('7.24: линия от существа достаёт до клетки, куда показали, самого существа не задевает', () => {
+test('Линия от существа достаёт до клетки, куда показали, самого существа не задевает', () => {
   const bolt = (me, to, more) => ({ ...line, size: 100, ...more, ...lineFrom(me, { size: 100, width: 5, ...more }, to) }), middle = (x, y) => ({ x: x + 0.5, y: y + 0.5 }), me = at(7, 4);
   const row = (n, from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCharCode(65 + from + i) + n).join(' ');
   assert.equal(cells(bolt(me, middle(12, 4))), row(5, 8, 15));
@@ -111,7 +111,7 @@ test('7.24: линия от существа достаёт до клетки, �
   }
 });
 
-test('7.24: линия от точки на карте ложится на ту клетку, куда показали', () => {
+test('Линия от точки на карте ложится на ту клетку, куда показали', () => {
   const drawn = (from, to, width = 5, angle = 30) => ({ ...line, size: 100, width, ...lineBetween(width, from, to, angle) }), start = { x: 4.4, y: 4.7 };
   assert.equal(cells(drawn(start, { x: 9.9, y: 4.1 })), 'E5 F5 G5 H5 I5 J5 K5 L5 M5 N5 O5 P5');
   assert.equal(cells(drawn(start, { x: 0.1, y: 4.9 })), 'A5 B5 C5 D5 E5');
@@ -130,7 +130,7 @@ test('7.24: линия от точки на карте ложится на ту 
   assert.deepEqual([away(6.2, 4.9), away(2.5, 6.5), away(0.5, 4.5), away(2.5, 1.5), away(4.5, 6.5), away(2.5, 4.5)], ['G5 H5', 'C7 C8', 'A5', 'C1 C2', 'E7', 'C5 C6']);
 });
 
-test('7.24, 3.5: стена поперёк линии её обрывает, а стена вдоль ряда не мешает', () => {
+test('Стена поперёк линии её обрывает, а стена вдоль ряда не мешает', () => {
   const me = at(2, 4), bolt = { ...line, size: 100, ...lineFrom(me, { size: 100, width: 5 }, { x: 12.5, y: 4.5 }) };
   const shot = (...walls) => names(effectCells(walls, aimArea(walls, me, bolt), board));
   assert.equal(shot(wall(8, 0, 8, 9)), 'D5 E5 F5 G5 H5');
@@ -139,7 +139,7 @@ test('7.24, 3.5: стена поперёк линии её обрывает, а 
 });
 
 // Точка куба лежит где угодно на его стороне: 15 футов — 3 на 3 клетки, задетых половинок нет. PHB RU, с. 204.
-test('7.24: куб ложится по клеткам при любой стороне и любом угле', () => {
+test('Куб ложится по клеткам при любой стороне и любом угле', () => {
   const wave = { ...cube, size: 15 }, box = a => {
     const list = areaCells(a, board), xs = list.map(c => c.x), ys = list.map(c => c.y), [x, y] = [Math.min(...xs), Math.min(...ys)];
     assert.equal(list.length, (Math.max(...xs) - x + 1) * (Math.max(...ys) - y + 1));
@@ -164,7 +164,7 @@ test('7.24: куб ложится по клеткам при любой стор
   assert.ok(cubeAngle(995, 359) > 359.5 && cubeAngle(995, 0) < 0.5);
 });
 
-test('7.24: куб от существа стоит вплотную, самого существа не задевает и достаёт до клетки, куда показали', () => {
+test('Куб от существа стоит вплотную, самого существа не задевает и достаёт до клетки, куда показали', () => {
   const wave = (me, to, size = 15) => ({ ...cube, size, ...cubeFrom(me, size, to) }), me = at(7, 4), middle = (x, y) => ({ x: x + 0.5, y: y + 0.5 });
   assert.deepEqual([middle(12, 4), middle(7, 8), middle(2, 4), middle(7, 0)].map(to => cells(wave(me, to))),
     ['I4 J4 K4 I5 J5 K5 I6 J6 K6', 'G6 H6 I6 G7 H7 I7 G8 H8 I8', 'E4 F4 G4 E5 F5 G5 E6 F6 G6', 'G2 H2 I2 G3 H3 I3 G4 H4 I4']);
@@ -181,7 +181,7 @@ test('7.24: куб от существа стоит вплотную, самог
   }
 });
 
-test('7.24, 3.5: стена поперёк куба прячет от его точки', () => {
+test('Стена поперёк куба прячет от его точки', () => {
   const wave = { ...cube, size: 15 }, walls = [wall(5, 0, 5, 9)];
   assert.equal(names(effectCells(walls, wave, board)), 'E4 E5 E6');
   assert.equal(names(effectCells([wall(4, 5, 9, 5)], wave, board)), 'E4 F4 G4 E5 F5 G5');
@@ -189,7 +189,7 @@ test('7.24, 3.5: стена поперёк куба прячет от его т�
 });
 
 // Точку на грани выбирает заклинатель, PHB RU, с. 204: один и тот же куб задевает одних и тех же, от какой бы точки его ни задали.
-test('7.24, 3.5: конец стены у одной из двух точек не гасит куб', () => {
+test('Конец стены у одной из двух точек не гасит куб', () => {
   const me = at(8, 4), wave = { ...cube, size: 15 }, hit = (walls, more, caster = me) => names(effectCells(walls, aimArea(walls, caster, { ...wave, ...more }), board));
   const twins = [{ origin: { x: 9, y: 4 }, angle: 0 }, { origin: { x: 9, y: 5 }, angle: 359 }], all = 'J4 K4 L4 J5 K5 L5 J6 K6 L6';
   for (const twin of twins) {
@@ -211,7 +211,7 @@ test('7.24, 3.5: конец стены у одной из двух точек н
 });
 
 // Одна и та же фигура при любых стенах по сетке: обе записи куба от заклинателя дают одни и те же клетки.
-test('7.24, 3.5: две записи одного куба совпадают на случайных полях', () => {
+test('Две записи одного куба совпадают на случайных полях', () => {
   let seed = 7;
   const rnd = n => (seed = seed * 16807 % 2147483647) % n, me = at(8, 4);
   for (let i = 0; i < 400; i++) {
@@ -227,7 +227,7 @@ test('7.24, 3.5: две записи одного куба совпадают н
 });
 
 // PHB RU, с. 204: точку на грани куба и на ближнем краю линии выбирает заклинатель, до неё нужна свободная линия.
-test('7.24, 3.5: кого заклинатель видит, того он достаёт кубом и линией', () => {
+test('Кого заклинатель видит, того он достаёт кубом и линией', () => {
   const field = { cols: 18, rows: 14 };
   let seed = 41, seen = 0, shut = 0, cut = 0;
   const rnd = n => (seed = seed * 16807 % 2147483647) % n;
@@ -265,7 +265,7 @@ test('7.24, 3.5: кого заклинатель видит, того он до�
 });
 
 // Клетки считаются по теням стен целыми строками. Ответ обязан совпасть с лучом на каждую клетку, как он описан в PHB RU, с. 204.
-test('7.24: тени стен дают те же клетки, что луч на каждую', () => {
+test('Тени стен дают те же клетки, что луч на каждую', () => {
   let seed = 97, open = 0, shut = 0;
   const rnd = n => (seed = seed * 16807 % 2147483647) % n, spot = () => ({ x: rnd(4) ? rnd(41) : rnd(40000) / 1000, y: rnd(4) ? rnd(31) : rnd(30000) / 1000 });
   for (let i = 0; i < 150; i++) {
@@ -283,7 +283,7 @@ test('7.24: тени стен дают те же клетки, что луч н�
   assert.ok(open > 50000 && shut > 50000, `${open} ${shut}`);
 });
 
-test('7.24, 3.5: чтение 02 — стена за спиной врага и конец стены у точки', () => {
+test('Чтение 02 — стена за спиной врага и конец стены у точки', () => {
   // «Сотворение костра»: стена 6:4–6:8 у дальнего от заклинателя края клетки волка.
   const bonfire = { ...cube, size: 5, ...cubeAt(at(8, 0), 5, { x: 6.5, y: 4.5 }) }, behind = [wall(6, 4, 6, 8)];
   assert.equal(names(effectCells(behind, aimArea(behind, at(8, 0), bonfire, board), board)), 'G5');
@@ -295,7 +295,7 @@ test('7.24, 3.5: чтение 02 — стена за спиной врага и 
   assert.deepEqual(cubeAt(at(8, 4), 5, { x: 2.5, y: 4.5 }).origin.x, 3);
 });
 
-test('7.24: область обрезается по доске даже у крайнего пересечения', () => {
+test('Область обрезается по доске даже у крайнего пересечения', () => {
   const origin = { x: 16, y: 9 };
   assert.equal(cells({ ...sphere, size: 5, origin }), 'P9');
   assert.equal(cells({ ...line, origin }), '');
@@ -304,7 +304,7 @@ test('7.24: область обрезается по доске даже у кр
   assert.equal(areaCells({ ...sphere, size: 999 }, board).length, 16 * 9);
 });
 
-test('3.5: точка на стене бьёт только в сторону заклинателя', () => {
+test('Точка на стене бьёт только в сторону заклинателя', () => {
   const walls = [wall(5, 0, 5, 9)], blast = area('sphere', 5, 4, 10);
   for (const aroundCorners of [undefined, true]) {
     const left = aimArea(walls, at(1, 4), { ...blast, aroundCorners }), right = aimArea(walls, at(8, 4), { ...blast, aroundCorners });
@@ -320,7 +320,7 @@ test('3.5: точка на стене бьёт только в сторону з
   assert.equal(names(effectCells(corner, aimArea(corner, at(1, 6), blast), board)), 'D5 E5 E6');
 });
 
-test('3.5: точка за преградой возникает с ближней стороны', () => {
+test('Точка за преградой возникает с ближней стороны', () => {
   const walls = [wall(5, 0, 5, 9)], blast = area('sphere', 8, 4, 10);
   assert.equal(aimArea(walls, at(1, 4), blast), undefined);
   const placed = placeArea(walls, at(1, 4), blast, board);
@@ -340,7 +340,7 @@ test('3.5: точка за преградой возникает с ближне
 const both = (walls, a, field) => [undefined, true].map(aroundCorners => names(effectCells(walls, { ...a, aroundCorners }, field)));
 const tall = { cols: 16, rows: 12 };
 
-test('3.5: в тесном углу область остаётся со стороны заклинателя', () => {
+test('В тесном углу область остаётся со стороны заклинателя', () => {
   const wedge = [wall(8, 4, 2, 4), wall(8, 4, 2, 1)], aimed = aimArea(wedge, at(3, 3), area('sphere', 8, 4, 10));
   assert.deepEqual(aimed.near, { x: 6, y: 3 });
   assert.deepEqual(both(wedge, aimed, tall), ['G4', 'G4']);
@@ -351,7 +351,7 @@ test('3.5: в тесном углу область остаётся со сто�
   assert.deepEqual(both(edge, low, tall), ['A3', 'A3']);
 });
 
-test('3.5: в коридоре уже клетки область возникает у места, где прямая упёрлась в стену', () => {
+test('В коридоре уже клетки область возникает у места, где прямая упёрлась в стену', () => {
   const corridor = [wall(2.05, 0, 2.05, 12), wall(2.95, 0, 2.95, 12)], blast = area('sphere', 3, 9, 10);
   assert.equal(aimArea(corridor, at(2, 1), blast), undefined);
   const placed = placeArea(corridor, at(2, 1), blast, tall);
@@ -359,7 +359,7 @@ test('3.5: в коридоре уже клетки область возника
   assert.deepEqual(both(corridor, placed.area, tall), ['C7 C8 C9 C10', 'C7 C8 C9 C10']);
 });
 
-test('3.5: заклинателя отрезало от всех пересечений сетки', () => {
+test('Заклинателя отрезало от всех пересечений сетки', () => {
   const box = [wall(2.2, 4.2, 2.8, 4.2), wall(2.8, 4.2, 2.8, 4.8), wall(2.8, 4.8, 2.2, 4.8), wall(2.2, 4.8, 2.2, 4.2)];
   const placed = placeArea(box, at(2, 4), area('sphere', 8, 4, 10), board);
   assert.deepEqual(placed.area, { ...area('sphere', 3, 4, 10), near: { x: 2, y: 4 } });
@@ -367,7 +367,7 @@ test('3.5: заклинателя отрезало от всех пересеч�
   assert.deepEqual(both(box, placed.area, board), ['C5', 'C5']);
 });
 
-test('3.5: стекло и закрытая дверь преграждают путь заклинанию, взгляду мешает только дверь', () => {
+test('Стекло и закрытая дверь преграждают путь заклинанию, взгляду мешает только дверь', () => {
   const hero = at(2, 4), enemy = at(5, 4);
   for (const [w, open, seen] of [[wall(4, 3, 4, 6, 'door', true), false, false], [wall(4, 3, 4, 6, 'door', false), true, true], [wall(4, 3, 4, 6, 'window', false), false, true]]) {
     assert.equal(lineOfSight([w], hero, enemy, true), open);
@@ -379,7 +379,7 @@ test('3.5: стекло и закрытая дверь преграждают п
   assert.deepEqual(sourceCell([], at(2, 4, 2), { x: 6, y: 5 }), { x: 3, y: 4 });
 });
 
-test('3.6: огонь огибает дверь, но не проходит сквозь стену и не выходит за круг', () => {
+test('Огонь огибает дверь, но не проходит сквозь стену и не выходит за круг', () => {
   const blast = area('sphere', 3, 4, 20), door = wall(4, 3, 4, 6, 'door', true), sealed = wall(4, 0, 4, 8, 'door', true);
   const reaches = (w, aroundCorners) => has(effectCells([w], { ...blast, aroundCorners }, board), 5, 4);
   assert.deepEqual([reaches(door), reaches(door, true), reaches(sealed), reaches(sealed, true)], [false, true, false, false]);
@@ -388,21 +388,21 @@ test('3.6: огонь огибает дверь, но не проходит ск
   assert.ok(effectCells([door], { ...blast, aroundCorners: true }, board).every(c => has(inside, c.x, c.y)));
 });
 
-test('3.6: клетка с прямой линией от точки задета, даже если соседние с ней закрыты', () => {
+test('Клетка с прямой линией от точки задета, даже если соседние с ней закрыты', () => {
   // Стены по серединам клеток: по соседним клеткам внутри круга до K10 и L10 не дойти, а прямая от точки до них свободна.
   const walls = [wall(7, 9, 9, 9), wall(9.5, 8.5, 12.5, 8.5), wall(9.5, 9.5, 9.5, 12)];
   const [straight, spread] = both(walls, area('sphere', 8, 8, 20), tall).map(list => list.split(' '));
   for (const name of ['K10', 'L10']) assert.deepEqual([straight.includes(name), spread.includes(name)], [true, true]);
 });
 
-test('7.24: конус из угла своей клетки накрывает её, большую фигуру — любой клеткой', () => {
+test('Конус из угла своей клетки накрывает её, большую фигуру — любой клеткой', () => {
   // Исключать ли самого заклинателя, решает механика, а не сетка.
   const hit = effectCells([], area('cone', 2, 4, 15, { angle: 35 }), board);
   const touched = [at(2, 4), at(3, 5, 2), at(2, 5)].map(s => cellsOf(s).some(c => has(hit, c.x, c.y)));
   assert.deepEqual(touched, [true, true, true]);
 });
 
-test('2.10: место фигуры по размеру', () => {
+test('Место фигуры по размеру', () => {
   assert.deepEqual(sizes.map(s => spanOf(s)), [1, 1, 1, 2, 3, 4]);
   assert.deepEqual([spanOf(), spanOf('gargantuan', 6), spanOf('large', 6)], [1, 6, 2]);
   assert.deepEqual([sizeRank(), sizeRank('tiny'), sizeRank('gargantuan')], [2, 0, 5]);
@@ -416,7 +416,7 @@ test('2.10: место фигуры по размеру', () => {
   assert.equal(samePoint({ x: 1, y: 2 }, at(1, 2, 3)), true);
 });
 
-test('2.8: диагональ 5 футов, при чередовании каждая вторая 10', () => {
+test('Диагональ 5 футов, при чередовании каждая вторая 10', () => {
   const path = [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }, { x: 3, y: 3 }];
   assert.deepEqual([distance(path), distance(path, true)], [15, 20]);
   // Прямой участок между диагоналями счёт не сбрасывает.
@@ -425,7 +425,7 @@ test('2.8: диагональ 5 футов, при чередовании каж
   assert.deepEqual(trace([]), []);
 });
 
-test('2.8: расстояние между фигурами и до точки берётся от ближайших клеток', () => {
+test('Расстояние между фигурами и до точки берётся от ближайших клеток', () => {
   const big = at(2, 2, 2);
   assert.deepEqual([gap(big, big), gap(big, at(4, 3)), gap(big, at(4, 4))], [0, 5, 5]);
   assert.deepEqual([gapToPoint(big, { x: 4, y: 3 }), gapToPoint(big, { x: 4, y: 4 }), gapToPoint(at(1, 1), { x: 2, y: 2 })], [0, 0, 0]);
@@ -435,7 +435,7 @@ test('2.8: расстояние между фигурами и до точки �
   assert.equal(gap(at(0, 0), at(199, 199), true), 1490);
 });
 
-test('2.8: стена и угол запрещают шаг, открытая дверь пропускает прямой', () => {
+test('Стена и угол запрещают шаг, открытая дверь пропускает прямой', () => {
   const small = { cols: 4, rows: 3 }, sides = [wall(1, 0, 1, 1), wall(1, 2, 1, 3)], open = wall(1, 1, 1, 2, 'door', false);
   const step = (walls, x, y, x2, y2) => blockedStep(compileWalls(walls, small), small, { x, y }, { x: x2, y: y2 });
   assert.equal(compileWalls([open], small), undefined);
@@ -471,7 +471,7 @@ function randomField() {
   return { field, walls, caster, shape };
 }
 
-test('3.5, 3.6: 1 000 случайных полей — внутри фигуры, порядок стен не важен, без стен равно фигуре', () => {
+test('1 000 случайных полей — внутри фигуры, порядок стен не важен, без стен равно фигуре', () => {
   let moved = 0, near = 0, tight = 0;
   for (let i = 0; i < 1000; i++) {
     const { field, walls, caster, shape } = randomField(), mixed = shuffle(walls), say = JSON.stringify({ field, walls, caster, shape });

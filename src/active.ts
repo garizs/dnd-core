@@ -1,4 +1,4 @@
-// Наложенные эффекты: как появляются, сколько живут и чем снимаются. Правила 6.1–6.10 и 4.1–4.4 спеки.
+// Наложенные эффекты: как появляются, сколько живут и чем снимаются.
 // Каждая функция возвращает новый список и перечень изменений. Приложение применяет его один раз и пишет в журнал.
 // Что эффекты меняют в бросках и числах — influence.ts.
 import { exhaustion, incapable, isExhaustion, lying, needsSource, stateOf, wholeState } from "./data/states.js";
@@ -142,7 +142,7 @@ function put(s: Step, draft: ActiveEffect, x: Context) {
   }
   if (e.knocksDown || conditions.some(c => stateOf(c)?.falls)) {
     s.notes.push({ drops: on });
-    // Лежать остаётся и тот, кто очнулся, поэтому это отдельное наложение без срока (правило 5.8).
+    // Лежать остаётся и тот, кто очнулся, поэтому это отдельное наложение без срока.
     if (!lay) put(s, { ...condition(lying), uid: e.uid + "/" + lying, on, power: 0, since: x.now }, x);
   }
 }
@@ -163,7 +163,7 @@ export function impose(effects: Effects, draft: ActiveEffect | readonly ActiveEf
 }
 
 export interface Hold { uid: string; on: string; name: string; art: string; until: Until[]; power: number; rule?: string }
-/** Начать концентрацию. Прежняя снимается до наложения нового (правило 6.4). Недееспособный сосредоточиться не может. */
+/** Начать концентрацию. Прежняя снимается до наложения нового (PHB RU, с. 203). Недееспособный сосредоточиться не может. */
 export function concentrate(effects: Effects, hold: Hold, x: Context): Step {
   const s = begin(effects), causes = conditionsOf(s.effects, hold.on, x.facts).get(incapable);
   if (causes) { s.notes.push({ refused: hold.name, on: hold.on, why: { label: stateOf(causes[0]!.conditions[0]!)?.name ?? causes[0]!.name, uid: causes[0]!.uid } }); return s; }
@@ -372,7 +372,7 @@ export function spentJump(effects: Effects, uid: string, x: Context): Step {
 
 export interface Beat { uid: string; act: "tick" | "retry" | "end" }
 /** Что происходит в начале или в конце хода, по порядку: урон, повторные спасброски, снятие по сроку. Внутри — по времени
- *  наложения. Тот, чей ход идёт, может назвать свой порядок в first (правило 6.9, XGE RU, с. 77). */
+ *  наложения. Тот, чей ход идёт, может назвать свой порядок в first (XGE RU, с. 77). */
 export function beats(effects: Effects, m: Moment, first: readonly string[] = [], facts?: Facts): Beat[] {
   const rank = (e: ActiveEffect) => { const i = first.indexOf(e.uid); return i < 0 ? first.length : i; };
   const list = [...effects].sort((a, b) => rank(a) - rank(b) || a.since.n - b.since.n || (a.uid < b.uid ? -1 : 1)), stand = new Map<string, ReturnType<typeof standing>>();

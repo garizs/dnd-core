@@ -658,7 +658,7 @@ function settle(f, a) {
                     r.notices.push({ kind: "tell", actor: f.by, to: id, name: "Цель не подходит" });
                     return false;
                 }
-                // П-7. Одно и то же объявление не должно служить проверкой тайного типа цели.
+                // Одно и то же объявление не должно служить проверкой тайного типа цели.
                 if (r.actor(id).secretType && f.spell) {
                     if (f.part?.check?.check === "save" && a.if?.some(c => c.if === "type"))
                         r.notices.push({ kind: "save", actor: id, pass: true });

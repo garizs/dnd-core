@@ -2,7 +2,7 @@ import { type Step, type Way } from "../skills/kit/index.js";
 import { type Frame, type Signal } from "./frame.js";
 import { type Run } from "./runtime.js";
 import { type Actor, type Id, type Point } from "./world.js";
-/** В-1, В-56. Владелец может задать привычку. Иначе бережём реакцию для
+/** Игрок может задать привычку. Иначе бережём реакцию для
  * доступного заклинания. Та же функция определяет метку в личном виде. */
 export declare function chaseHabit(r: Run, u: Actor): "auto" | "ask";
 interface ExtraMove {

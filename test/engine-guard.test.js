@@ -25,7 +25,7 @@ test("PHB 195. Удар вслед расходует реакцию до пер
   assert.equal(w.state.actors.a.hp,54);
 });
 
-test("В-1. Пока доступно заклинание реакцией, спрашиваем. Явный выбор игрока сильнее",()=>{
+test("Пока доступно заклинание реакцией, спрашиваем. Явный выбор игрока сильнее",()=>{
   for (const [slots, choice, ask] of [[1,undefined,true],[0,undefined,false],[1,"auto",false],[0,"ask",true]]) {
     const w = table(hero("b",1,{ side:"red", known:["spell:shield"], slots:{1:slots} }),"table",choice?{b:choice}:{});
     const { path } = play(w,leave,ask?[false]:[[1]]);
@@ -35,7 +35,7 @@ test("В-1. Пока доступно заклинание реакцией, с�
   }
 });
 
-test("В-56. Невидимая угроза или неизвестное оружие остаются мастеру, скрытая фигура молчит",()=>{
+test("Невидимая угроза или неизвестное оружие остаются мастеру, скрытая фигура молчит",()=>{
   for (const [guard,by,hidden,warn] of [[{ ...goblin(), hiddenFrom:["a"] },"table",[],true],
     [npc("m",1,{side:"red"}),"table",[],true],[goblin(),"table",["m"],false],[goblin(),"off",[],false]]) {
     const w = table(guard,by,{},hidden);
@@ -62,7 +62,7 @@ test("Управление мастером. Повторный выход не 
   }
 });
 
-test("М-9. Удар вслед, пройденная клетка, огонь и остаток пути отменяются по одному",()=>{
+test("Удар вслед, пройденная клетка, огонь и остаток пути отменяются по одному",()=>{
   const w = withSites({...table(goblin()),history:true},[{uid:"coals",at:at(-1),cells:[at(-1)],what:places.campfire.what,power:0}]);
   const initial = structuredClone(w.state);
   const {episodes,notices} = play(w,move("a",-2),[[15],[4],[2,3]]);

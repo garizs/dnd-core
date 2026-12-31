@@ -56,14 +56,14 @@ export function remainsInside(r, key, who) {
 }
 function applySite(r, site, who, part) {
     const frame = { ...seed(r, who), key: site.key, cast: "site:" + site.key, part, site: site.key };
-    // М-27. Пока наложенное участком состояние не снято, этот же участок
+    // Пока наложенное участком состояние не снято, этот же участок
     // не даёт нового спасброска при переходе из одной его клетки в другую.
     if (r.state.active.some(a => a.cast === frame.cast && a.bearer === who && a.kind === "effect" &&
         a.expiry.some(t => t.site === site.key)))
         return;
     r.episode("place", who, () => perform(frame, [who], part));
 }
-// В-58. За столом место становится известно после первого шага героя.
+// За столом место становится известно после первого шага героя.
 export function reveal(r, who, site) {
     const u = r.actor(who);
     if (!site.hidden || u.npc || u.object || r.notices.some(n => n.kind === "reveal" && n.site === site.key))

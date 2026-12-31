@@ -1,5 +1,5 @@
 // Готовые места мастера и предметы заклинаний, которых нет в SRD. Это данные: условий по имени места в коде нет.
-// Место мастера бьёт за каждую клетку пути и в начале хода — решение владельца, правило 14.1 спеки.
+// Место мастера бьёт за каждую клетку пути и в начале хода — домашнее правило.
 import type { Ability, Check, DamageType, Dice, Edge, Effect, Hazard, Imposed, Placed, Reach, Until } from "../mechanic.js";
 
 /** page нет — в книге такого места нет, число взял стол. secret — его прячут от игроков, пока мастер не решит иначе. */
@@ -44,7 +44,7 @@ const list: Preset[] = [
       key: "yellow-mold", name: "Споры жёлтой плесени", art: "condition:poisoned", mods: [], conditions: ["poisoned"], until: [{ minutes: 1 }],
       tick: { at: ownStart, outcome: [damage(d10(1), "poison")] }, retry: { at: ownEnd, check: save("con", 15) },
     })] } } }, { size: 10 }) },
-  // В книге «впервые за ход». Решение владельца для мест мастера — каждая клетка.
+  // В книге «впервые за ход». Домашнее правило для мест мастера — каждая клетка.
   { id: "webs", page: dungeon,
     what: zone("Паутина подземелья", "spell:web", { terrain: "difficult", ...always({ check: save("dex", 12), outcome: { fail: [apply({
       key: "webs", name: "Опутан паутиной", art: "condition:restrained", mods: [], conditions: ["restrained"], until: [{ leave: true }],
@@ -57,7 +57,7 @@ const list: Preset[] = [
 ];
 export const places: Readonly<Record<string, Preset>> = Object.fromEntries(list.map(p => [p.id, p]));
 
-/** «Страж веры», PHB RU, с. 280, правило 7.10: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
+/** «Страж веры», PHB RU, с. 280: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
 export const guardianOfFaith: Placed = {
   kind: "thing", name: "Страж веры", art: "spell:guardian-of-faith", cells: { size: "large" }, occupies: true, who: "enemy", budget: 60, until: [{ minutes: 480 }],
   near: { feet: 10, enter: { within: true, check: { kind: "save", ability: "dex", dc: { rule: "spellDc" }, half: true },

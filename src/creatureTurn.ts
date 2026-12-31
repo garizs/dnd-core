@@ -1,4 +1,4 @@
-// Архив потраченных действий и вставка логова в очередь, правило 9.6.
+// Архив потраченных действий и вставка логова в очередь.
 export type Strikes = readonly { id: string; n: number }[];
 /** Что моб уже потратил. Хранит стол, пустые поля не пишутся. */
 export interface CreatureSpent {
@@ -7,15 +7,15 @@ export interface CreatureSpent {
   recharging?: readonly string[];
   /** Сколько раз потрачено, а не сколько осталось. */
   perDay?: Readonly<Record<string, number>>;
-  /** Сколько легендарных действий потрачено с начала своего хода, правило 9.4. */
+  /** Сколько легендарных действий потрачено с начала своего хода. */
   legendary?: number;
-  /** Последнее действие логова и его раунд: одно и то же два раунда подряд нельзя, правило 9.6. */
+  /** Последнее действие логова и его раунд: одно и то же два раунда подряд нельзя. */
   lair?: { round: number; id: string };
 }
 const written = ({ left, recharging, perDay, legendary, lair }: CreatureSpent): CreatureSpent => ({ ...(left ? { left } : {}), ...(recharging?.length ? { recharging } : {}), ...(perDay && Object.keys(perDay).length ? { perDay } : {}),
   ...(legendary ? { legendary } : {}), ...(lair ? { lair } : {}) });
 export const lairCount = 20;
-/** Перед каким местом очереди действует логово: на счёте 20, при ничьей последним (правило 9.6). У кого итога нет, тот ниже любого. */
+/** Перед каким местом очереди действует логово: на счёте 20, при ничьей последним. У кого итога нет, тот ниже любого. */
 export const lairPlace = (order: readonly string[], scores: Readonly<Record<string, number>>): number => {
   const i = order.findIndex(id => !(scores[id]! >= lairCount));
   return i < 0 ? order.length : i;

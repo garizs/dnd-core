@@ -51,7 +51,7 @@ export function objectPoint(f) {
     f.aim = { ...f.aim, point: undefined, targets: [id] };
     return f;
 }
-/** PHB 194–195, В-55. Пока не бросили, ни прицел, ни цена не различают
+/** PHB 194–195. Пока не бросили, ни прицел, ни цена не различают
  * пустую клетку и невидимую цель. Участок стены использует ту же атаку. */
 export function strikePoint(f) {
     const { r, by, aim: { point, place, targets } } = f, a = strikeAt(f);

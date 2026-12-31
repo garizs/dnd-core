@@ -1,7 +1,7 @@
 const written = ({ left, recharging, perDay, legendary, lair }) => ({ ...(left ? { left } : {}), ...(recharging?.length ? { recharging } : {}), ...(perDay && Object.keys(perDay).length ? { perDay } : {}),
     ...(legendary ? { legendary } : {}), ...(lair ? { lair } : {}) });
 export const lairCount = 20;
-/** Перед каким местом очереди действует логово: на счёте 20, при ничьей последним (правило 9.6). У кого итога нет, тот ниже любого. */
+/** Перед каким местом очереди действует логово: на счёте 20, при ничьей последним. У кого итога нет, тот ниже любого. */
 export const lairPlace = (order, scores) => {
     const i = order.findIndex(id => !(scores[id] >= lairCount));
     return i < 0 ? order.length : i;

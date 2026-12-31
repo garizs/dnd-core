@@ -447,7 +447,7 @@ test("PHB 92, 96, SCAG 130. Общие приёмы и выдача отдель
   }
 });
 
-test("Н-24. Ячейка II круга доступна отдельно, живёт до расхода или долгого отдыха", () => {
+test("Ячейка II круга доступна отдельно, живёт до расхода или долгого отдыха", () => {
   const source = { ...profile(), slots:{max:[4,2],used:[0,1]}, resources:[{id:"sorcery-points", max:5, used:1, reset:"long"}] };
   const c = { ...character(), classes:[{classId:"sorcerer",level:5,subclassId:"draconic"}] };
   const caster = () => heroActor(book,"a",source,{character:c});

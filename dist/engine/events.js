@@ -292,7 +292,7 @@ export function emit(r, e) {
                 else if (required && f.live?.kind === "zone" && (e.at === "entered" || e.at === "moved" || e.at === "turnStart" || e.at === "turnEnd")) {
                     const site = f.live, open = !r.actor(e.actor).npc;
                     r.episode("place", e.actor, apply);
-                    // Как и нарисованная ловушка (В-58): задев героя, скрытое место себя выдало.
+                    // Как и нарисованная ловушка: задев героя, скрытое место себя выдало.
                     if (open && (site.hidden ?? r.book.of("zone", site.ref)?.hidden))
                         site.hidden = false;
                 }

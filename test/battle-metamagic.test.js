@@ -25,7 +25,7 @@ function battle(spell, overrides={}) {
   return {w,pick,find,choices,a:()=>w.state.actors.a,spent:()=>w.state.actors.a.stock[points].used};
 }
 
-test("К-9. Вторая цель только у одноцелевого круга, без двух одинаковых адресов",()=>{
+test("Вторая цель только у одноцелевого круга, без двух одинаковых адресов",()=>{
   const {w,pick,find,a,spent}=battle("fly",{enemy:{side:"ally",position:at(1)}});
   const cmd=pick("Вторая цель",3,{targets:["a","b"]});
   assert.equal(find("Вторая цель",4),undefined);
@@ -41,7 +41,7 @@ test("К-9. Вторая цель только у одноцелевого кр�
   assert.ok(w.state.active.every(e=>e.focus===a().focus));
 });
 
-test("К-9. Далёкое меняет доступные цели и расстояние, обычное касание до 5 футов",()=>{
+test("Далёкое меняет доступные цели и расстояние, обычное касание до 5 футов",()=>{
   const {w,pick,find,spent}=battle("fly",{enemy:{side:"ally"}});
   const cmd=pick("Касание на расстоянии",3,{targets:["b"]});
   assert.equal(find("Касание на расстоянии",3).aim.range,30);
@@ -51,7 +51,7 @@ test("К-9. Далёкое меняет доступные цели и расс�
   assert.ok(w.state.active.some(e=>e.ref==="effect:fly" && e.bearer==="b"));
 });
 
-test("К-9. Продление только от минуты, каждая цель и концентрация получают одинаковый срок",()=>{
+test("Продление только от минуты, каждая цель и концентрация получают одинаковый срок",()=>{
   const {w,pick,spent}=battle("fly",{enemy:{side:"ally",position:at(1)}});
   assert.equal(battle("fireball").find("Продлить",3),undefined);
   act(w,pick("Продлить",4,{targets:["a","b"]}));
@@ -61,7 +61,7 @@ test("К-9. Продление только от минуты, каждая це
   assert.deepEqual(active.map(e=>e.expiry[0].rounds),[200,200]);
 });
 
-test("К-9. Ускоренное доступно после действия, но второе заклинание только заговор действием",()=>{
+test("Ускоренное доступно после действия, но второе заклинание только заговор действием",()=>{
   const {w,pick,a,spent}=battle("fly");
   const cmd=pick("Ускорить",3,{targets:["a"]});
   a().turn.action=0;
@@ -72,7 +72,7 @@ test("К-9. Ускоренное доступно после действия, �
   assert.ok(cards(w,"a").filter(c=>c.command.skill==="spell:fly").every(c=>!!c.reason));
 });
 
-test("К-9. Преобразованное заменяет только исходную стихию и не предлагает её снова",()=>{
+test("Преобразованное заменяет только исходную стихию и не предлагает её снова",()=>{
   const {w,pick,spent,choices}=battle("fireball");
   const label=choices.find(c=>c.part?.startsWith("Заменить"))?.part;
   const d=act(w,pick(label,3,{point:at(4)}),q=>{
@@ -87,7 +87,7 @@ test("К-9. Преобразованное заменяет только исх�
   assert.equal(JSON.stringify(damage).includes("cold"),true,JSON.stringify(damage));
 });
 
-test("К-9. Непреодолимое даёт помеху одной цели. Аккуратное не даёт снять половину урона",()=>{
+test("Непреодолимое даёт помеху одной цели. Аккуратное не даёт снять половину урона",()=>{
   for(const high of [true,false]){
     // Щадят своих, поэтому закрытый от шара стоит на нашей стороне.
     const {w,pick,spent}=battle("fireball",{...(!high && {enemy:{side:"ally"}}),other:[actor("c",{side:"ally",position:at(3)})]});

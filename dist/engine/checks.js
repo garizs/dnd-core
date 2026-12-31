@@ -108,7 +108,7 @@ export function edges(f, e, c, extra, bare = false) {
             apart(r, a, u.id) <= 5 && !banned(r, u.id, "action", e) && canSee(r, u.id, a, e)))
             tip("dis", "Враг рядом");
     }
-    // В-55. Вслепую всегда с помехой, даже при взаимной невидимости.
+    // Домашнее правило: вслепую всегда с помехой, даже при взаимной невидимости (по PHB 194–195 они гасят друг друга).
     if (!visible || f.cell?.blind) {
         tip("dis", "Цели не видно");
         c.adv = false;

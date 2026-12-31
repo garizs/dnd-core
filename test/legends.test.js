@@ -1,4 +1,4 @@
-// Правила 9.3–9.6 и 9.9. Легендарные действия происходят на границе ходов.
+// Легендарные действия происходят на границе ходов.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actor, arena, at, book, load } from "../tools/battle/core.mjs";

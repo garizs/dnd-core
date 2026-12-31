@@ -1,4 +1,4 @@
-// Наборы заклинаний и лимит подготовки: правила 13.4–13.8 спеки. PHB RU, с. 58, 66, 84–85, 114, 164; TCE RU, с. 11, 14–18.
+// Наборы заклинаний и лимит подготовки. PHB RU, с. 58, 66, 84–85, 114, 164; TCE RU, с. 11, 14–18.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveCharacter } from '@garizs/dnd-core/derive';

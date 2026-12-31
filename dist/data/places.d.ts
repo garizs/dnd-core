@@ -11,5 +11,5 @@ export interface Preset {
     secret?: true;
 }
 export declare const places: Readonly<Record<string, Preset>>;
-/** «Страж веры», PHB RU, с. 280, правило 7.10: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
+/** «Страж веры», PHB RU, с. 280: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
 export declare const guardianOfFaith: Placed;

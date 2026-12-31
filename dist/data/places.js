@@ -33,7 +33,7 @@ const list = [
                             key: "yellow-mold", name: "Споры жёлтой плесени", art: "condition:poisoned", mods: [], conditions: ["poisoned"], until: [{ minutes: 1 }],
                             tick: { at: ownStart, outcome: [damage(d10(1), "poison")] }, retry: { at: ownEnd, check: save("con", 15) },
                         })] } } }, { size: 10 }) },
-    // В книге «впервые за ход». Решение владельца для мест мастера — каждая клетка.
+    // В книге «впервые за ход». Домашнее правило для мест мастера — каждая клетка.
     { id: "webs", page: dungeon,
         what: zone("Паутина подземелья", "spell:web", { terrain: "difficult", ...always({ check: save("dex", 12), outcome: { fail: [apply({
                             key: "webs", name: "Опутан паутиной", art: "condition:restrained", mods: [], conditions: ["restrained"], until: [{ leave: true }],
@@ -45,7 +45,7 @@ const list = [
         what: zone("Ловушка", "damage:piercing", { step: { check: save("dex", 12), outcome: { fail: [damage(d10(2), "piercing")] } } }, { height: 0 }) },
 ];
 export const places = Object.fromEntries(list.map(p => [p.id, p]));
-/** «Страж веры», PHB RU, с. 280, правило 7.10: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
+/** «Страж веры», PHB RU, с. 280: занимает место 2 × 2 и исчезает, нанеся 60 урона. */
 export const guardianOfFaith = {
     kind: "thing", name: "Страж веры", art: "spell:guardian-of-faith", cells: { size: "large" }, occupies: true, who: "enemy", budget: 60, until: [{ minutes: 480 }],
     near: { feet: 10, enter: { within: true, check: { kind: "save", ability: "dex", dc: { rule: "spellDc" }, half: true },

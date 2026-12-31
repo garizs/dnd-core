@@ -137,7 +137,7 @@ export function startBattle(r, id, existing, rolls) {
     }
     start(r, id);
 }
-/** Решение владельца (spec/02-mechanics, «После боя»). Смотрим на
+/** Домашнее правило. Смотрим на
  * первоначальный срок. Последняя минута часового эффекта остаётся. */
 export function endsWithBattle(a) {
     return a.expiry.some(e => e.timer === undefined &&

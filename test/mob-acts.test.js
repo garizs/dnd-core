@@ -203,7 +203,7 @@ test('Любое заклинание каталога становится де
     assert.ok(isMobRecipe(JSON.parse(JSON.stringify(recipe))) && isCreature(buildMob(recipe, face)), where);
     assert.deepEqual([recipe.magic.ability, read(recipe, id).limit.kind], ['wis', kind], where);
     if (kind === 'slot') assert.equal(recipe.slots[spell.spell.level - 1], 1, where);
-    // 6.10, М-21. Проверка против круга чужого заклинания не использует Сл моба.
+    // Проверка против круга чужого заклинания не использует Сл моба.
     if (spell.check?.kind === 'ability' && spell.check.ability === 'casting') {
       assert.deepEqual(one.check, { kind: 'ability', ability: 'casting', dc: { base: 10, plus: 'spellLevel' }, auto: 'slotAtLeastTarget' }, where);
     } else if (one.check) assert.equal((one.check.dc ?? one.check.bonus).fixed, (one.check.kind === 'attack' ? 4 : 12) + masteryOf(recipe), where);

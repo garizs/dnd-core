@@ -46,7 +46,7 @@ export const useObject = skill({ act: acts.useObject, id: "use-object", name: "�
 /** Вырваться из захвата: действие, Атлетика или Акробатика против Атлетики держащего. */
 export const escapeGrapple = breakFree(action, contest([skills.athletics, skills.acrobatics], skills.athletics));
 export const held = debuff({ id: "grapple", name: "Схвачен", with: [conditions.grappled], needs: [within(5, bearer, source)], parts: [escapeGrapple] });
-// Решение владельца В-54. Проверка размера остаётся, свободную руку не требуем.
+// Домашнее правило вместо PHB 195: свободную руку не требуем. Проверка размера остаётся.
 export const grapple = skill({ id: "grapple", name: "Захват", from: everyone, act: acts.grapple, source: page(195) }, [
   { name: "Схватить", how: free, on: on.used(me, acts.attack), cost: [oneAttack], at: creature("weapon", other, { if: [sizeVs(target, 1)] }), check: contest(skills.athletics, [skills.athletics, skills.acrobatics]), do: [apply(held)] },
 ]);

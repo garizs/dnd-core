@@ -1,5 +1,5 @@
 // Наборы подготовленных заклинаний: готовые списки «Против босса», «Лечение», из которых на долгом отдыхе собирают подготовку дня.
-// Правила 13.4–13.8 спеки. PHB RU, с. 58, 66, 84–85, 114, 164; TCE RU, с. 11, 14–18.
+// PHB RU, с. 58, 66, 84–85, 114, 164; TCE RU, с. 11, 14–18.
 import type { Catalog } from "./catalog.js";
 import type { CharacterBuild, KnownSpell, SpellSet } from "./model.js";
 import { alwaysPrepared, preparation, preparesFromList, selectableSpell, type Caster } from "./spellAccess.js";

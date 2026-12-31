@@ -41,7 +41,7 @@ ${cards.join("\n")}
   fs.mkdirSync(folder, { recursive: true });
   to("monsters.ts", `export const monsters = [\n${list.map(([id, card]) => "  " + JSON.stringify(blockOf(id, card)) + ",").join("\n")}\n];\n`);
   to("localized.ts", `export const russianCards = {\n${list.map(([id, { text, attacks }]) => row(id, { text, attacks: attacks.map(v => v[1]) })).join("\n")}\n};\n`);
-  to("russian.ts", `export const monsterNames: Record<string, string> = {\n${list.map(([, { english, text }]) => `  '${english.replace(/'/g, "\\'")}': '${text.split("\n")[0]}',`).join("\n")}\n};\n\nexport const monsterTypes = ${JSON.stringify(creatureTypeNames)};
+  to("russian.ts", `export const monsterNames: Record<string, string> = {\n${list.map(([, { english, text }]) => `  '${english.replace(/'/g, "\\'")}': '${text.split("\n")[0]}',`).join("\n")}\n};\n\nexport const monsterTypes: Record<string, string> = {\n${Object.entries(creatureTypeNames).map(([type, name]) => `  '${type}': '${name}',`).join("\n")}\n};
 export const legacyRussianAttackNames = ${JSON.stringify(Object.fromEntries(list.flatMap(([id, { attacks }]) => attacks.some(v => v[2]) ? [[id, Object.fromEntries(attacks.flatMap((v, i) => v[2] ? [[i, v[2]]] : []))]] : [])))};
 export const monsterAliases = ${JSON.stringify(Object.fromEntries(list.flatMap(([, { english, aliases }]) => aliases ? [[english, aliases]] : [])))};\n`);
   console.log("Разложено в " + resolve(folder));

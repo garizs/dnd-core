@@ -347,7 +347,7 @@ export declare function insideEffects(v: Layout): ActiveEffect[];
 export declare const charged: (one: OnField) => OnField | undefined;
 /** Знает ли о месте. Незамаскированное видят все. */
 export declare const knows: (one: OnField, who: string) => boolean;
-/** Скрытое место задело героя или остановило его: теперь это обычное место, его видят все. Решение владельца от 26 декабря. */
+/** Скрытое место задело героя или остановило его: теперь это обычное место, его видят все. Домашнее правило. */
 export declare function revealed(one: OnField): OnField;
 /** Защита призвавшего остаётся на месте призыва. Только призванный отряд не входит и не атакует стоящих внутри. XGE RU, с. 161. */
 export type ProtectedSites = readonly Pick<OnField, "repels" | "cells">[];

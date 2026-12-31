@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { portent, newOmens, predictions, predictedPlan } from '../dist/data/portent.js';
 import { planD20, rollFaces } from '../dist/plan.js';
 
-test('К-9. Одинаковые грани по отдельности, с преимуществом меняется весь к20', () => {
+test('Одинаковые грани по отдельности, с преимуществом меняется весь к20', () => {
   const row = { id: portent, max: 2, used: 0 };
   const portents = newOmens(row, [8, 8]), second = predictions({ ...row, portents })[1];
   assert.deepEqual(second.portents, [{ face: 8, spent: false }, { face: 8, spent: true }]);

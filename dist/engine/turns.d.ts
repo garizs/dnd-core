@@ -9,7 +9,7 @@ export declare function saveDeath(r: Run, id: Id): void;
 export declare function start(r: Run, id: Id): void;
 /** Начало инициативы не зависит от того, сколько применений и сколько отдыха было до боя. */
 export declare function startBattle(r: Run, id: Id, existing?: boolean, rolls?: Record<Id, InitiativeRoll>): void;
-/** Решение владельца (spec/02-mechanics, «После боя»). Смотрим на
+/** Домашнее правило. Смотрим на
  * первоначальный срок. Последняя минута часового эффекта остаётся. */
 export declare function endsWithBattle(a: Active): boolean;
 export declare function stopBattle(r: Run, id: Id): void;

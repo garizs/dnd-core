@@ -27,7 +27,7 @@ function reach(r: Run, who: Id) {
   return r.actor(who).reachOverride ?? Math.max(5, ...attacks(r, who, "melee").map(a =>
     a.blow?.range ?? (a.part?.at?.a === "creature" && typeof a.part.at.range === "number" ? a.part.at.range : 5)));
 }
-/** В-1, В-56. Владелец может задать привычку. Иначе бережём реакцию для
+/** Игрок может задать привычку. Иначе бережём реакцию для
  * доступного заклинания. Та же функция определяет метку в личном виде. */
 export function chaseHabit(r: Run, u: Actor): "auto" | "ask" {
   const choice = r.opportunities && own(r.opportunities.habits, u.id);

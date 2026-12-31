@@ -1,4 +1,4 @@
-// Правила 9.1–9.3 и 9.7. Серия теперь одно действие, журнал содержит каждый удар.
+// Серия одно действие, журнал содержит каждый удар.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actor, arena, at, book, cards, forecast, kit, openWorld, ref } from "../tools/battle/core.mjs";

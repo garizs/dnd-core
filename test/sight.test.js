@@ -1,4 +1,4 @@
-// Взгляд и выход из досягаемости по клеткам. Номер в названии — правило из свода; страницы книг в исходниках.
+// Взгляд и выход из досягаемости по клеткам. Страницы книг в исходниках.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sees, sight } from '@garizs/dnd-core/geometry/senses';
@@ -16,7 +16,7 @@ const look = (viewer, feet, field = {}, seen = {}) =>
 const inLight = (viewer, feet, seen) => [2, 1, 0].map(level => look(viewer, feet, { light: () => level }, seen));
 const darkvision = { senses: { darkvision: 60 } }, blindsight = { senses: { blindsight: 10 } }, truesight = { senses: { truesight: 60 } };
 
-test('1.6: свет и особые чувства', () => {
+test('Свет и особые чувства', () => {
   const plain = ['clear', 'dim', false], everything = ['clear', 'clear', 'clear'], nothing = [false, false, false];
   const invisible = { invisible: true }, blinded = { blinded: true };
   // Ожидания по порядку: ярко, тускло, тьма.
@@ -49,7 +49,7 @@ test('1.6: свет и особые чувства', () => {
   assert.equal(sees({ id: 'eye', ...at(0), ...darkvision }, { id: 'goal', ...at(1) }, field), true);
 });
 
-test('1.6: густой туман, стена, дверь и окно', () => {
+test('Густой туман, стена, дверь и окно', () => {
   const fog = (...cells) => ({ heavy: new Set(cells.map(index)) });
   for (const [name, viewer, feet, field, expected] of [
     ['туман на цели', {}, 30, fog(cell(6)), false],
@@ -70,7 +70,7 @@ test('1.6: густой туман, стена, дверь и окно', () => {
   }
 });
 
-test('1.6: большую фигуру видно по лучшей из видимых клеток', () => {
+test('Большую фигуру видно по лучшей из видимых клеток', () => {
   const large = { width: 2 }, bright = cell(5, 1);
   const light = c => index(c) === index(bright) ? 2 : 0;
   assert.equal(look({}, 20, { light }, large), 'clear');
@@ -85,7 +85,7 @@ test('1.6: большую фигуру видно по лучшей из вид�
   assert.equal(look(large, 20, { walls }), 'clear');
 });
 
-test('1.6: фигура частично в густом тумане видна, если до неё есть линия мимо тумана', () => {
+test('Фигура частично в густом тумане видна, если до неё есть линия мимо тумана', () => {
   const large = { width: 2 }, column = x => [cell(x), cell(x, 1)];
   for (const [name, viewer, seen, fog, expected] of [
     ['большой смотрящий, туман на дальнем столбце', large, {}, column(0), 'clear'],
@@ -98,7 +98,7 @@ test('1.6: фигура частично в густом тумане видна
   ]) assert.equal(look(viewer, 20, { heavy: new Set(fog.map(index)) }, seen), expected, name);
 });
 
-test('1.6: радиус чувства считается тем же счётом диагоналей, что и ход', () => {
+test('Радиус чувства считается тем же счётом диагоналей, что и ход', () => {
   const goal = cell(2, 2), dark = { light: () => 0 };
   assert.equal(look(blindsight, 0, dark, goal), 'clear');
   assert.equal(look(blindsight, 0, { ...dark, alternating: true }, goal), false);
@@ -108,7 +108,7 @@ test('1.6: радиус чувства считается тем же счёто
 const orc = { id: 'orc', ...at(0), reaches: [5] };
 const path = (...xs) => xs.map(x => cell(x));
 
-test('1.9: у каждой атаки свой выход', () => {
+test('У каждой атаки свой выход', () => {
   const beast = { ...orc, reaches: [10, 5] };
   assert.deepEqual(exits([beast], at(1), path(1, 2, 3, 4)), [
     { id: 'orc', reach: 5, from: cell(1), to: cell(2) },
@@ -123,14 +123,14 @@ test('1.9: у каждой атаки свой выход', () => {
   ]);
 });
 
-test('1.12: проход внутри досягаемости не провоцирует', () => {
+test('Проход внутри досягаемости не провоцирует', () => {
   const guard = { ...orc, ...cell(1, 1) }, around = [cell(0, 0), cell(1, 0), cell(2, 0), cell(2, 1)];
   assert.deepEqual(exits([guard], at(0), around), []);
   assert.deepEqual(exits([guard], at(0), []), []);
   assert.deepEqual(exits([guard], at(0), [cell(0)]), []);
 });
 
-test('1.1: первый выход от каждого, порядок по пути и по списку', () => {
+test('Первый выход от каждого, порядок по пути и по списку', () => {
   // Обход мимо второго врага: выход, возвращение в досягаемость и новый выход дают одну запись.
   const guard = { ...orc, ...cell(1, 2) }, route = [cell(0, 1), cell(1, 0), cell(2, 1), cell(1, 0)];
   assert.deepEqual(exits([guard], at(0, 1), route), [{ id: 'orc', reach: 5, from: cell(0, 1), to: cell(1, 0) }]);
@@ -141,7 +141,7 @@ test('1.1: первый выход от каждого, порядок по пу
   assert.deepEqual(exits([far, near, twin], at(0), path(0, 1, 2, 3, 4, 5, 6)).map(e => [e.id, e.to.x]), [['orc', 3], ['twin', 3], ['far', 6]]);
 });
 
-test('1.9: размер идущего и нулевая досягаемость', () => {
+test('Размер идущего и нулевая досягаемость', () => {
   // Большой идущий уходит, только когда уходят все его клетки.
   assert.deepEqual(exits([{ ...orc, ...cell(3, 1) }], at(0, 0, 2), [cell(2), cell(1), cell(0)]), [{ id: 'orc', reach: 5, from: cell(1), to: cell(0) }]);
   // Крохотный с досягаемостью 0 бьёт только из своей клетки.

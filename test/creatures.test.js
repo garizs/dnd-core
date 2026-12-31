@@ -212,7 +212,6 @@ test('Легендарные действия у 30 существ, сопрот
   assert.deepEqual([act('knight', 'parry').outcome.always[0].effect.mods, act('marilith', 'parry').outcome.always[0].effect.mods], [[{ stat: 'ac', flat: 2 }], [{ stat: 'ac', flat: 5 }]]);
 });
 
-// Правило 9.9 спеки.
 test('Регенерация: у пятерых, у каждого свои условия, тролль на нуле ждёт своего хода', () => {
   const list = all.flatMap(c => onEvent(c).filter(healsAtStart).map(a => [c.id, a.outcome.always[0].dice.fixed, a.if]));
   const awake = { hp: 'positive' }, night = { ...awake, notTookDamage: ['radiant'], notIn: ['sunlight', 'running-water'] };

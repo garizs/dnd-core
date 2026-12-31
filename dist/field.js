@@ -1,7 +1,7 @@
 import { reachesFrom } from "./data/turnBurst.js";
 import { blocksBorder } from "./data/borderStep.js";
 // Места на поле: какие клетки занимает зона или стена, кого и когда она задевает, что действует внутри, когда кончается.
-// Решение владельца от 23 декабря, правило 14.1 и раздел 4 модели. Здесь только ответы: кости, урон и наложения исполняет
+// Здесь только ответы: кости, урон и наложения исполняет
 // вызывающий. Предметы, которые двигают по приказу, — things.ts.
 import { brief, ends, roundsLeft } from "./active.js";
 import { areaCells, cubeMiddle, effectCells } from "./geometry/areas.js";
@@ -26,7 +26,7 @@ const cellKey = ({ x, y }) => x + ":" + y;
 const keyIn = ({ cols }) => ({ x, y }) => y * cols + x;
 const keys = (cells, board) => new Set(cells.map(keyIn(board)));
 const find = (v, id) => v.creatures.find(c => c.id === id);
-/** Одинаковые события идут по времени наложения (правило 6.9). */
+/** Одинаковые события идут по времени наложения. */
 const byTime = (a, b) => a.since.n - b.since.n || (a.uid < b.uid ? -1 : 1);
 // ── Клетки ──
 /** 7.24. Точка области на пересечении линий видна, если видна хоть одна примыкающая клетка этой области. */
@@ -865,7 +865,7 @@ export const charged = (one) => one.what.charges === undefined ? one : one.what.
 // ── Местность ──
 /** Знает ли о месте. Незамаскированное видят все. */
 export const knows = (one, who) => !one.what.disguised || !one.secret && one.from === who || !!one.known?.includes(who);
-/** Скрытое место задело героя или остановило его: теперь это обычное место, его видят все. Решение владельца от 26 декабря. */
+/** Скрытое место задело героя или остановило его: теперь это обычное место, его видят все. Домашнее правило. */
 export function revealed(one) {
     const { disguised, ...what } = one.what;
     return disguised ? { ...one, what } : one;

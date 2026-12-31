@@ -1,6 +1,6 @@
-// Общие примеры: кто, чем, по кому, какие грани и что вышло. Один набор играют Core (test/examples.test.js), лист (src/rules/examples.test.ts)
-// и сервер стола (packages/server/test/examples.test.ts). M-… — раздел 8 спеки «Механики», C-… — docs/contracts.md, E-… — docs/future/incoming-effects.md,
-// S-… — заклинания каталога. Новый пример дописывают строкой сюда: виды roll, damage, area, life, stat и cast проигрываются сами, во всех трёх местах.
+// Общие примеры: кто, чем, по кому, какие грани и что вышло. Один набор играют лист (src/rules/examples.test.ts) и сервер стола
+// (packages/server/test/examples.test.ts). C-… — контрольные примеры из docs/contracts.md, M-… — механики, E-… — наложения от других,
+// S-… — заклинания каталога. Новый пример дописывают строкой сюда: виды roll, damage, area, life, stat и cast проигрываются сами, в обоих местах.
 // Вид scene — числа сцены на карте или в очереди ходов: её ставит тест, который читает пример через scene("M-9").
 import type { Ability, Condition, DamageType } from "../mechanic.js";
 

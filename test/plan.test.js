@@ -1,4 +1,4 @@
-// План броска: примеры M-1…M-3 и M-13 спеки, переброс, минимальная грань, три способа ввода.
+// План броска: примеры M-… из src/data/examples.ts, переброс, минимальная грань, три способа ввода.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDamageTypes } from '@garizs/dnd-core/combat';

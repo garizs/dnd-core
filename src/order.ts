@@ -5,7 +5,7 @@ export interface Turnable {
   dex: number;
   hero?: boolean;
 }
-/** Порядок для sort: больше итог, больше Ловкость, герой раньше моба. По id — чтобы у равных порядок был один и тот же (правило 8.4). */
+/** Порядок для sort: больше итог, больше Ловкость, герой раньше моба. По id — чтобы у равных порядок был один и тот же. */
 export function byInitiative(a: Turnable, b: Turnable): number {
   return b.total - a.total || b.dex - a.dex || Number(!!b.hero) - Number(!!a.hero) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }

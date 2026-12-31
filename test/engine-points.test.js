@@ -6,7 +6,7 @@ import { at, hero, npc, game, play, hp, blocked, blade } from "./engine-trial.js
 
 const strike = { type:"attack", actor:"a", weapon:"sword", point:at(1) };
 const hidden = () => game(hero("a",0,{ player:true }),npc("b",1,{hiddenFrom:["a"],hp:4}));
-test("В-55. Вслепую одинаковый прицел и две кости для промаха в пустую клетку и по скрытому", () => {
+test("Вслепую одинаковый прицел и две кости для промаха в пустую клетку и по скрытому", () => {
   const fog = hidden(), empty = game(hero("a",0,{player:true}));
   const peek = forecast(empty,strike);
   assert.ok(peek.legal);

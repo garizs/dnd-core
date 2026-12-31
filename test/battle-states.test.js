@@ -73,7 +73,7 @@ test("Сочетания по два. Преимущество и помеха �
     if(special.has(a+" "+b)) continue;
     const x=rows[a],y=rows[b],both=row(scene(a,b));
     for(const k of ["own","near","check"]) assert.equal(both[k],
-      // В-55. Вслепую всегда с помехой, преимущество её не гасит.
+      // Вслепую всегда с помехой, преимущество её не гасит.
       (k==="own" && a==="blinded" && x.own!==y.own && y.own!=="нельзя") || (k==="near" && [a,b].includes("invisible"))?"disadvantage":sum(x[k],y[k]),a+" + "+b+" "+k);
     assert.equal(both.crit,x.crit||y.crit,a+b);
     assert.equal(both.speed,Math.min(x.speed,y.speed),a+b);

@@ -1,6 +1,5 @@
 // Модель механики. Единственное место, где описаны типы действия, наложения, предмета на поле и броска.
-// Смысл полей: dnd-vtt/docs/rework/spec/02-mechanics.md. Трудные случаи: model/cases.ts там же,
-// правка типов не должна их ломать.
+// Ею пользуются редактор мобов, план броска, места мастера и старые сохранения. Умения для боя описаны словами skills/kit.
 import type { Ability } from "./character.js";
 import type { Board, Point, Space } from "./geometry/grid.js";
 import type { Side } from "./geometry/path.js";
@@ -104,7 +103,7 @@ export interface Mechanic {
   manual?: { reason: string; recipientMods?: Mod[]; /** Изменение своей видимой магии. PHB RU, с. 116. */ active?: { school: string; minutes: number } };
   /** Чего стол в этом действии не считает, словами для мастера. Всё остальное он считает сам. */ note?: string;
 }
-/** Вид заклинания: field-spells.md, «Четыре вида». */
+/** О чём заклинание. По этому слову его ищут и подписывают. */
 export type SpellKind = "thing" | "creature" | "area" | "barrier" | "aura" | "effect" | "damage" | "heal" | "move" | "form" | "special" | "downtime";
 /** kind и en есть у каждой записи каталога. en — английское имя, по нему тоже ищут. */
 export interface SpellFacts { level: number; school: string; ritual?: true; components: string; kind?: SpellKind; en?: string }

@@ -14,7 +14,7 @@ const site = (key, extras = {}) => ({
 const edit = (actor, change) => ({ type: "manual", actor, change });
 const wait = minutes => edit("a", {op:"time",minutes});
 
-test("В-58. За пределами боя шаг до скрытой ловушки, ожидание, открытие всем и остановка",()=>{
+test("За пределами боя шаг до скрытой ловушки, ожидание, открытие всем и остановка",()=>{
   const w = withSites(game(hero("a",0,{ player:"a" })),[site("trap")]);
   const cmd = { ...move("a",4), explore:true };
   blocked(w,cmd);
@@ -32,7 +32,7 @@ test("В-58. За пределами боя шаг до скрытой лову�
   assert.equal(hp(w,"a"),52);
   assert.deepEqual(notices.filter(n=>n.site==="pit").map(n=>n.kind),["save","damage","reveal"]);
 });
-test("В-58. Моб не выдаёт лаву, а скрытая стена останавливает героя перед собой",()=>{
+test("Моб не выдаёт лаву, а скрытая стена останавливает героя перед собой",()=>{
   const w = withSites(game(npc("m",0)),[site("campfire")]);
   const { notices } = play(w,move("m",4),[[3,2],[3,5]]);
   assert.equal(hp(w,"m"),47);
