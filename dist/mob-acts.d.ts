@@ -134,7 +134,8 @@ export interface ActTrial {
     })[];
     sums: {
         amount: number;
-        type?: string;
+        type?: string; /** Не урон: хиты вернутся или станут временными. */
+        kind?: "heal" | "temp";
     }[];
 }
 /** Средний урон действия, если всё вышло: попал, спасбросок провален. DMG RU, с. 278. */

@@ -15,8 +15,8 @@ import { fire, signal, triggers, via } from "./events.js";
 import { check } from "./checks.js";
 import { alongside, frame, linkedStep, role, seed, selected, unitSource, type Frame, type Signal } from "./frame.js";
 import { amount, threshold } from "./numbers.js";
-import { crowded } from "./motion.js";
-import { banned, canSee, center as zoneCenter, liveOn, mods, planeOf, tuning, widthOf } from "./sources.js";
+import { crowded, spread } from "./motion.js";
+import { banned, canSee, center as zoneCenter, liveOn, mods, planeOf, resizes, sizeOf, tuning, wide } from "./sources.js";
 import { area, pointFor, range, spare, origin } from "./targets.js";
 import { actor, never, type Active, type Actor, type Binding, type Expiry, type Id, type Place, type Point, type State } from "./world.js";
 import { requireThat, Run } from "./runtime.js";
@@ -165,7 +165,10 @@ export function attach(f: Frame, a: Active) {
     for (const old of occupied.slice(0, Math.max(0,occupied.length + 1 - max))) remove(r,old);
   }
   timers(r, a);
+  const grows = def?.kind === "effect" && resizes(def) && r.has(a.bearer) ? r.actor(a.bearer) : undefined, was = grows && wide(r, grows);
   adjustHealth(r, a, () => { r.state.active.push(a); });
+  // Тот, кому некуда вырасти, остаётся прежним, и место снаружи этого уже не меняет (PHB 284, TCE 45).
+  if (grows && !spread(r, grows, was!)) a.cramped = true;
   r.notices.push({ kind: "apply", actor: a.source, to: a.bearer, source: a.ref, name: def?.name });
   if (def?.kind === "effect") {
     const chain = alongside(def);
@@ -262,7 +265,7 @@ export function place(outer: Frame, d: Extract<Step, {do:"place"}>, cells?: Poin
   }
   if (z.current === "chosen") zone.flow = Number(r.choose(by, z.name, compass.map((name, i) => ({ id: String(i), name })))[0]);
   if (z.follows && (around || !f.aim.point)) zone.follows = role(f, z.follows);
-  if (around && !zone.follows && !cells && (z.shape.s === "sphere" || z.shape.s === "cylinder") && r.has(center) && r.map.distance(at, r.actor(center).position) === 0) zone.body = widthOf(r.actor(center).size);
+  if (around && !zone.follows && !cells && (z.shape.s === "sphere" || z.shape.s === "cylinder") && r.has(center) && r.map.distance(at, r.actor(center).position) === 0) zone.body = wide(r, r.actor(center));
   const whole = r.state.active.find((a): a is Place => a.kind === "zone" && a.cast === zone.cast && !!r.book.of("zone", a.ref)?.perEffect);
   if (whole) zone.spare = [...whole.spare];
   else if (z.spare === "chosen") zone.spare = spare(f, r.actors().filter(a => !a.dead && !a.object && a.id !== by && canSee(r, by, a.id)).map(a => a.id), z.spare);
@@ -283,7 +286,7 @@ export function place(outer: Frame, d: Extract<Step, {do:"place"}>, cells?: Poin
   if (attach(f, zone)) fire(r, "overlaps", by, center, via(f, { active: zone, ref: zone.ref }));
 }
 /** PHB 229. Вернувшийся встаёт туда же, а если место заняли — на ближайшее свободное. */
-function comeBack(r: Run, u: Actor) {
+export function comeBack(r: Run, u: Actor) {
   if (planeOf(r, u.id) !== "material" || !crowded(r, u, u.position)) return;
   for (let n = 1; n <= 20; n++) for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) {
     const at = { ...u.position, x: u.position.x + x, y: u.position.y + y };
@@ -323,6 +326,7 @@ export function remove(r: Run, a: Active, full = false) {
     const context = { active: a, ref: a.ref, via: def, slot: a.slot, cast: a.cast, ...(full && { n: 0 }) };
     if (a.kind === "being" && !r.editing && breaksLoose(r, a)) return;
     if (!r.editing && r.has(a.bearer)) fire(r, "ending", a.bearer, a.bearer, context);
+    const shrunk = (a.kind === "form" || def?.kind === "effect" && resizes(def)) && r.has(a.bearer) ? r.actor(a.bearer) : undefined, was = shrunk && wide(r, shrunk);
     adjustHealth(r, a, () => { r.state.active = r.state.active.filter(b => b.key !== a.key); });
     if (r.has(a.bearer)) {
       const bearer = r.actor(a.bearer);
@@ -333,6 +337,8 @@ export function remove(r: Run, a: Active, full = false) {
       if (whole && a.area.cells) (whole.gaps ??= []).push(...a.area.cells);
     }
     if (a.kind === "form") restore(r, a);
+    // Уменьшенный возвращает себе прежние клетки, а если их заняли, встаёт рядом.
+    if (shrunk && !r.editing && r.has(a.bearer) && !spread(r, shrunk, was!)) comeBack(r, shrunk);
     if (!r.editing && r.has(a.bearer)) fire(r, "ended", a.bearer, a.bearer, context);
     if (a.kind === "effect" && def?.kind === "effect" && def.mods.some(m => m.m === "away") && r.has(a.bearer)) comeBack(r, r.actor(a.bearer));
     if (a.kind === "being") {
@@ -414,7 +420,13 @@ export function onSignal(r: Run, e: Signal) {
       if (triggers(pending, step.on, e)) {
         if (!step.on.repeats) remove(r, a);
         if (bound({ on: step.on, then: step.then }) && a.parent) pending.live = r.state.active.find(p => p.key === a.parent);
-        execute(pending, step.then);
+        const { then } = step;
+        // На границе хода отложенное договаривает само за себя: название у него то же, что у наложения.
+        if (e.at === "turnStart" || e.at === "turnEnd") r.trait(() => {
+          r.notices.push({ kind: "use", actor: pending.by, name: def.name, source: ref(def), ...(a.hidden && { gm: true }) });
+          execute(pending, then);
+        });
+        else execute(pending, then);
       }
     }
     const extra = step?.ends;

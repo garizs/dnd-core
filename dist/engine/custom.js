@@ -111,7 +111,7 @@ function copied(own, c, { template: base, record }) {
     const named = (name) => skills.find(s => s.name === name);
     const native = (s) => s.variants.flatMap(v => v.of.some(x => ref(x) === base.species) ? v.parts : []);
     const mine = [...own.card.traits, ...own.card.actions, ...own.card.reactions];
-    const kept = new Set(), swapped = new Map(), extra = [], gone = new Set();
+    const kept = new Set(), swapped = new Map(), extra = [], gone = new Set(), faces = new Map();
     // Кинжал в книге один, а в редакторе это две строки: удар и бросок. Правки обеих собираются в одну запись.
     const rows = new Map();
     for (const now of c.acts) {
@@ -120,8 +120,13 @@ function copied(own, c, { template: base, record }) {
     }
     for (const [name, list] of rows) {
         const from = list[0].was && named(name), whole = record.acts.filter(a => a.name === name).length === list.length;
-        if (list[0].was && whole && list.every(({ was, now }) => was.name === now.name && sameRules(was, now))) {
+        const same = !!list[0].was && whole && list.every(({ was, now }) => was.name === now.name && sameRules(was, now));
+        // Сменили только рисунок: действие книжное до последнего шага, отличается лишь видом.
+        const face = list.find(({ was, now }) => now.art && now.art !== was?.art)?.now.art;
+        if (same && !(face && from)) {
             kept.add(name);
+            if (face)
+                faces.set(name, face);
             continue;
         }
         const builds = list.flatMap(({ now }) => mine.find(s => s.id === id("act", now.id)) ?? []);
@@ -129,7 +134,7 @@ function copied(own, c, { template: base, record }) {
             gone.add(name);
         const parts = from && native(from).flatMap(p => {
             const far = !!(p.at?.a === "creature" && p.at.long), pair = list.length > 1 || !whole ? list.find(({ was }) => !!(was.target.kind === "creature" && was.target.long) === far) : list[0];
-            return pair ? [retune(p, pair.was, pair.now)] : [];
+            return !pair ? [] : same ? [{ ...p, ...(pair.now.art && { art: pair.now.art }) }] : [retune(p, pair.was, pair.now)];
         });
         if (from && parts?.length && parts.every(p => p !== undefined))
             swapped.set(ref(from), { ...from, id: id("act", list[0].now.id), name: list[0].now.name, variants: [{ of: [creature], parts: parts }] });
@@ -174,7 +179,7 @@ function copied(own, c, { template: base, record }) {
     const resist = c.legendaryResist === record.legendaryResist ? card.legendaryResistance : own.card.legendaryResistance;
     const magic = sameRules([c.magic, c.slots], [record.magic, record.slots]), multi = sameRules(c.multi, record.multi);
     const added = (own.card.legendary?.parts ?? []).filter(p => !kept.has(p.name));
-    const legends = [...(card.legendary?.parts ?? []).filter(p => !gone.has(p.name)).map(relink), ...added];
+    const legends = [...(card.legendary?.parts ?? []).filter(p => !gone.has(p.name)).map(p => { const art = faces.get(p.name); return art ? { ...relink(p), art } : relink(p); }), ...added];
     const multiattack = (multi ? card.multiattack : own.card.multiattack)?.map(p => multi ? relink(p) : { ...p, do: p.do?.map(s => s.do !== "again" ? s : { ...s, what: s.what.map(w => {
                 const a = "id" in w && c.acts.find(a => id("act", a.id) === w.id), from = a && named(record.acts.find(b => b.id === a.id)?.name);
                 return from ? swapped.get(ref(from)) ?? from : w;

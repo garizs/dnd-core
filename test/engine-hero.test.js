@@ -355,6 +355,16 @@ test("PHB 219. Благословение не меняет постоянную
   assert.equal(fixed(),null);
 });
 
+// Кто бросает сам, берёт в руку сразу все кости: к20 концентрации и к4 «Благословения» одним вопросом.
+test("PHB 203, 219. Кость Благословения входит в бросок концентрации, отдельно её не спрашивают", () => {
+  const w = game(hero("a",0), npc("b",1));
+  play(w, { type:"manual", actor:"b", change:{ op:"apply", ref:"spell:bless", targets:["b"] } });
+  const { path, notices } = play(w, attack(), [15,4,[8,3]]), save = path.find(q => q.purpose === "save");
+  assert.deepEqual(path.map(q => q.purpose), ["attack","damage","save"]);
+  assert.deepEqual(save.plan.groups[0].dice.map(({ d, source }) => [d, source]), [[20,undefined],[4,"Благословение"]]);
+  assert.equal(notices.find(n => n.kind === "save").total, 8 + 3 + save.plan.groups[0].flat);
+});
+
 test("PHB 144. Тяжёлый доспех без владения мешает мечу и не позволяет творить заклинания", () => {
   const c = { ...character(), classes:[{classId:"wizard",level:5}] };
   const input = profile();

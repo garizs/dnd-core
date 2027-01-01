@@ -220,11 +220,11 @@ export function retune(part: k.Part, was: Mechanic, now: Mechanic): k.Part | und
   const check = c?.check === "attack" && attack !== undefined ? { ...c, total: attack } :
     c?.check === "save" && dc(now.check) !== undefined && dc(was.check) === c.dc ? { ...c, dc: dc(now.check)! } : c;
   const { at } = part, reach = now.target.kind === "creature" ? now.target : undefined;
-  return { ...part, name: part.name === undefined || part.name === was.name ? now.name : part.name, ...(check && { check }), ...(part.do && { do: steps(part.do)! }), ...(part.orElse && { orElse: steps(part.orElse)! }),
+  return { ...part, name: part.name === undefined || part.name === was.name ? now.name : part.name, ...(now.art && { art: now.art }), ...(check && { check }), ...(part.do && { do: steps(part.do)! }), ...(part.orElse && { orElse: steps(part.orElse)! }),
     ...(at?.a === "creature" && reach && typeof at.range === "number" && { at: { ...at, range: reach.reach, ...(reach.long !== undefined && { long: reach.long }) } }) };
 }
 export function importPart(ctx: Import, act: Mechanic) {
-  try { return convert(ctx,act); }
+  try { const part = convert(ctx,act); return part && act.art ? { ...part, art:act.art } : part; }
   catch(e) {
     if (!(e instanceof Unmapped)) throw e;
     ctx.warn(act.name);

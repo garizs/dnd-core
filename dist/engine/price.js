@@ -332,6 +332,10 @@ export function prices(f, opts = {}) {
     }
     const plans = expand(f, costs, [{ costs: initial, slot: opts.slot ?? source?.fixedSlot ?? (f.grant ? f.slot : spell?.level || f.slot), spent: 0 }]);
     const valid = (f.change ? plans.flatMap(p => priceChange(f, p)) : plans).filter(p => affordable(f, p));
+    const time = beforeInitiative(r) && ["action", "bonus", "reaction"].find(one => isTime(how, { action, bonus, reaction }[one]));
+    if (time)
+        for (const plan of valid)
+            plan.time = time;
     if (tuned.some(t => t.adds?.length)) {
         const adds = tuned.flatMap(t => t.adds ?? []);
         for (const plan of valid)

@@ -27,7 +27,6 @@ export declare const acts: {
     readonly grapple: Act;
     readonly shove: Act;
     readonly castSpell: Act;
-    readonly pickLock: Act;
     readonly stand: Act;
     readonly jump: Act;
     readonly potion: Act;

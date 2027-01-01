@@ -14,8 +14,8 @@ import { fire, signal, triggers, via } from "./events.js";
 import { check } from "./checks.js";
 import { alongside, frame, linkedStep, role, seed, selected, unitSource } from "./frame.js";
 import { amount, threshold } from "./numbers.js";
-import { crowded } from "./motion.js";
-import { banned, canSee, center as zoneCenter, liveOn, mods, planeOf, tuning, widthOf } from "./sources.js";
+import { crowded, spread } from "./motion.js";
+import { banned, canSee, center as zoneCenter, liveOn, mods, planeOf, resizes, tuning, wide } from "./sources.js";
 import { area, pointFor, range, spare, origin } from "./targets.js";
 import { actor, never } from "./world.js";
 import { requireThat, Run } from "./runtime.js";
@@ -197,7 +197,11 @@ export function attach(f, a) {
             remove(r, old);
     }
     timers(r, a);
+    const grows = def?.kind === "effect" && resizes(def) && r.has(a.bearer) ? r.actor(a.bearer) : undefined, was = grows && wide(r, grows);
     adjustHealth(r, a, () => { r.state.active.push(a); });
+    // Тот, кому некуда вырасти, остаётся прежним, и место снаружи этого уже не меняет (PHB 284, TCE 45).
+    if (grows && !spread(r, grows, was))
+        a.cramped = true;
     r.notices.push({ kind: "apply", actor: a.source, to: a.bearer, source: a.ref, name: def?.name });
     if (def?.kind === "effect") {
         const chain = alongside(def);
@@ -313,7 +317,7 @@ export function place(outer, d, cells, burns) {
     if (z.follows && (around || !f.aim.point))
         zone.follows = role(f, z.follows);
     if (around && !zone.follows && !cells && (z.shape.s === "sphere" || z.shape.s === "cylinder") && r.has(center) && r.map.distance(at, r.actor(center).position) === 0)
-        zone.body = widthOf(r.actor(center).size);
+        zone.body = wide(r, r.actor(center));
     const whole = r.state.active.find((a) => a.kind === "zone" && a.cast === zone.cast && !!r.book.of("zone", a.ref)?.perEffect);
     if (whole)
         zone.spare = [...whole.spare];
@@ -343,7 +347,7 @@ export function place(outer, d, cells, burns) {
         fire(r, "overlaps", by, center, via(f, { active: zone, ref: zone.ref }));
 }
 /** PHB 229. Вернувшийся встаёт туда же, а если место заняли — на ближайшее свободное. */
-function comeBack(r, u) {
+export function comeBack(r, u) {
     if (planeOf(r, u.id) !== "material" || !crowded(r, u, u.position))
         return;
     for (let n = 1; n <= 20; n++)
@@ -399,6 +403,7 @@ export function remove(r, a, full = false) {
             return;
         if (!r.editing && r.has(a.bearer))
             fire(r, "ending", a.bearer, a.bearer, context);
+        const shrunk = (a.kind === "form" || def?.kind === "effect" && resizes(def)) && r.has(a.bearer) ? r.actor(a.bearer) : undefined, was = shrunk && wide(r, shrunk);
         adjustHealth(r, a, () => { r.state.active = r.state.active.filter(b => b.key !== a.key); });
         if (r.has(a.bearer)) {
             const bearer = r.actor(a.bearer);
@@ -414,6 +419,9 @@ export function remove(r, a, full = false) {
         }
         if (a.kind === "form")
             restore(r, a);
+        // Уменьшенный возвращает себе прежние клетки, а если их заняли, встаёт рядом.
+        if (shrunk && !r.editing && r.has(a.bearer) && !spread(r, shrunk, was))
+            comeBack(r, shrunk);
         if (!r.editing && r.has(a.bearer))
             fire(r, "ended", a.bearer, a.bearer, context);
         if (a.kind === "effect" && def?.kind === "effect" && def.mods.some(m => m.m === "away") && r.has(a.bearer))
@@ -526,7 +534,15 @@ export function onSignal(r, e) {
                     remove(r, a);
                 if (bound({ on: step.on, then: step.then }) && a.parent)
                     pending.live = r.state.active.find(p => p.key === a.parent);
-                execute(pending, step.then);
+                const { then } = step;
+                // На границе хода отложенное договаривает само за себя: название у него то же, что у наложения.
+                if (e.at === "turnStart" || e.at === "turnEnd")
+                    r.trait(() => {
+                        r.notices.push({ kind: "use", actor: pending.by, name: def.name, source: ref(def), ...(a.hidden && { gm: true }) });
+                        execute(pending, then);
+                    });
+                else
+                    execute(pending, then);
             }
         }
         const extra = step?.ends;

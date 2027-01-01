@@ -111,6 +111,8 @@ export interface Actor extends Body, Life {
   traits?: Scores; inventoryKnown?: boolean; flags?: string[]; orders?: Ref[]; lastSpells?: Economy["spells"];
   /** Открытое представление не знает секретных величин даже для вычислений. */
   unknown?: boolean; secretType?: boolean;
+  /** Что о незнакомом видно всякому: стоит он или лежит без хитов. */
+  looks?: "up" | "down" | "stable";
 }
 export interface Expiry {
   /** Номер части с on.passed/on.every. Срабатывание само не снимает эффект. */
@@ -136,6 +138,7 @@ export interface Binding {
   key: string; ref: Ref; origin: Ref; source: Id; bearer: Id;
   slot: number; cast: string; choices: Picked; expiry: Expiry[]; created: number;
   focus?: Id; power?: number; stacks: number; rolls?: Scores; spent?: number; total?: number;
+  /** Расти было некуда: размера это наложение не меняет, остальное действует (PHB 284, TCE 45). */ cramped?: true;
   path?: (number | string)[]; parent?: Id; group?: string; item?: Id; summoned?: Id; activeWhile?: number[];
 }
 export interface Ready {
@@ -178,6 +181,8 @@ export interface Geometry {
   opens?(area: Area, at: Point, from: { near?: Point; body?: number; corners?: boolean }): ((cell: Point) => boolean) | undefined;
   path(a: Point, b: Point, who: Id): readonly Point[] | undefined;
   walkable(p: Point, who: Id): boolean;
+  /** Не режет ли место такой ширины стена или обрыв. Нет метода — стен нет. */
+  holds?(p: Point, width: number): boolean;
   terrain(p: Point, from?: Point, who?: Id): readonly Ground[];
   /** Фигура, которую мастер скрыл. Открытые её места не замечают: отказ выдал бы её игроку. */
   offstage?(who: Id): boolean;
@@ -268,8 +273,8 @@ export interface Ask {
   knockout?: Id; key: string; who: Id; title: string; source?: Ref }
 export type Question = Ask & (
   | { kind: "roll"; effect?: Id; dc?: number; ability?: string; deathSave?: true; /** Что держит бросающий, когда решается концентрация. */ focus?: Ref; cause?: { actor: Id; name: string; site?: Id; /** Чем вызвано: по этой записи берут рисунок. */ source?: Ref }; plan?: import("../mechanic.js").RollPlan; count: number; sides: number; purpose: "attack" | "check" | "save" | "damage" | "heal" | "other"; damageType?: string }
-  | { kind: "choose" | "reaction" | "target"; options: Alternative[]; min: number; max: number; repeat?: boolean }
-  | { kind: "point"; from: Point; range?: number }
+  | { kind: "choose" | "reaction" | "target"; options: Alternative[]; min: number; max: number; repeat?: boolean; /** О ком вопрос. Имени в заголовке нет: как его назвать, зависит от того, кто читает. */ target?: Id }
+  | { kind: "point"; from: Point; range?: number; /** Сторона места того, кто туда встанет, если оно больше клетки. */ width?: number }
   | { kind: "number"; min: number; max: number; target?: Id }
 );
 export interface Notice {
@@ -282,7 +287,7 @@ export interface Notice {
   purpose?: Extract<Question, { kind: "roll" }>["purpose"];
   /** Переброс: какие прежние грани заменены новыми. Пусто, если оставили старые. */
   was?: number[];
-  faces?: number[]; die?: number; total?: number; pass?: boolean; crit?: boolean; gm?: boolean; deathSave?: true; /** Спасбросок решал, удержится ли концентрация. */ focus?: true;
+  faces?: number[]; die?: number; total?: number; pass?: boolean; crit?: boolean; gm?: boolean; deathSave?: true; /** Номер того, что сработало на границе хода: у него свой хозяин и своё название. */ trait?: number; /** Спасбросок решал, удержится ли концентрация. */ focus?: true;
 }
 export function own<T>(values: Readonly<Record<string, T>>, key: string): T | undefined {
   return Object.hasOwn(values, key) ? values[key] : undefined;

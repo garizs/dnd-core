@@ -85,10 +85,6 @@ export type Cond = {
 } | {
     if: "rockLike";
 } | {
-    if: "fits";
-    who: Role;
-    size: Size;
-} | {
     if: "skillTraining";
     who: Role;
     what: Choice | Skill;
@@ -753,7 +749,6 @@ export declare const usingFocus: (what: Thing<"tool"> | Item | "this") => Cond;
 export declare const skillTraining: (who: Role, what: Choice | Skill, how: "proficient" | "expert") => Cond;
 export declare const nearGround: (who: Role, is: Ground, feet: Num, of?: Zone | "this") => Cond;
 export declare const againstWind: (who: Role) => Cond;
-export declare const fits: (who: Role, size: Size) => Cond;
 export declare const isArmor: (who: Role) => Cond;
 export declare const rockLike: Cond;
 export declare const anchored: (who: Role) => Cond;

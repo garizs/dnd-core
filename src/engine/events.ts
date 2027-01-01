@@ -187,8 +187,10 @@ function offer(f: Frame, plans: Reply[], title?: string): Reply | undefined {
     const signs = answerSigns({ ...item.f, slot: item.plan.slot ?? item.f.slot, spent: item.plan.spent, die: item.plan.die });
     return { id: String(i), name, costs: displayCosts(item.plan), ...(signs.length && { signs }), ...(armor !== undefined && { armor }) };
   });
+  // Чей конец хода, надо сказать прямо: мастер мог отдать ход не по очереди, и команда стола уже о другом.
+  const ended = e?.at === "turnEnd" && e.actor !== f.by;
   const [selected] = f.r.choose(f.by, label, options, { kind: "reaction", min: 0,
-    source: !title && f.entry && ref(f.entry) || f.live?.origin, ...(strike && { strike, attacker: e.actor }) });
+    source: !title && f.entry && ref(f.entry) || f.live?.origin, ...(strike && { strike }), ...((strike || ended) && { attacker: e.actor }) });
   return selected === undefined ? undefined : plans[Number(selected)];
 }
 function spellWard(r: Run, e: Signal) {
@@ -220,7 +222,7 @@ export function emit(r: Run, e: Signal): Signal {
     if (e.stopped || e.casting?.stopped || !r.has(e.actor) || !r.has(e.victim) ||
       (e.at === "hit" && !e.check?.pass) || (e.at === "miss" && e.check?.pass) ||
       (e.at === "saveFailed" && e.check?.pass) || (e.at === "saveMade" && !e.check?.pass)) break;
-    if (r.seen.has(key) || !r.has(f.owner) || !r.has(f.bearer)) continue;
+    if (r.seen.has(key) || !r.has(f.owner) || !r.has(f.bearer) || !required && r.closing) continue;
     r.seen.add(key);
     // PHB 285. Когда одну и ту же кость можно добавить по обе стороны
     // броска, оставляем игроку последнее окно до объявления исхода.
@@ -248,12 +250,13 @@ export function emit(r: Run, e: Signal): Signal {
           // Как и нарисованная ловушка: задев героя, скрытое место себя выдало.
           if (open && (site.hidden ?? r.book.of("zone",site.ref)?.hidden)) site.hidden = false;
         }
+        else if (e.at === "turnStart" || e.at === "turnEnd") r.trait(apply);
         else apply();
       } finally { r.guard.delete(active); }
     }
   }
   onSignal(r, e);
-  if (!e.stopped) onReady(r,e);
+  if (!e.stopped && !r.closing) onReady(r,e);
   return e;
 }
 export const fire = (r: Run, at: Moment, actor: Id, victim = actor, more: Partial<Signal> = {}) =>

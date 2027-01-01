@@ -1,6 +1,6 @@
 import type { Cond, Effect, Lasts, Step, Thing } from "../skills/kit/index.js";
 import { type Frame, type Signal } from "./frame.js";
-import { type Active, type Binding, type Expiry, type Id, type Point, type State } from "./world.js";
+import { type Active, type Actor, type Binding, type Expiry, type Id, type Point, type State } from "./world.js";
 import { Run } from "./runtime.js";
 export declare function span(f: Frame, t: Lasts, options?: (readonly Cond[])[], links?: {
     focus?: boolean;
@@ -16,6 +16,8 @@ export declare function applyEffect(f: Frame, d: Extract<Step, {
 export declare function place(outer: Frame, d: Extract<Step, {
     do: "place";
 }>, cells?: Point[], burns?: string): void;
+/** PHB 229. Вернувшийся встаёт туда же, а если место заняли — на ближайшее свободное. */
+export declare function comeBack(r: Run, u: Actor): void;
 /** full — срок вышел сам, а не прерван. */
 export declare function remove(r: Run, a: Active, full?: boolean): void;
 /** Ключ концентрации общий для всех целей, отдельного эффекта у источника может не быть. */

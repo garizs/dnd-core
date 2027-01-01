@@ -7,7 +7,7 @@ import { testAll } from "./conditions.js";
 import { bendDamage, damage, die, emptyDamage, heal, zero } from "./damage.js";
 import { fire, via } from "./events.js";
 import { matches, role, selected, type Decoy, type Frame } from "./frame.js";
-import { applyEffect, attach, bind, finish, place, remove } from "./life.js";
+import { applyEffect, attach, bind, finish, forgetActor, place, remove } from "./life.js";
 import { carry, move, step } from "./motion.js";
 import { amount } from "./numbers.js";
 import { shiftTo } from "./sites.js";
@@ -316,6 +316,8 @@ export function execute(f: Frame, steps?: readonly Step[], key?: string, onlyDam
       case "summon": summon(a, d); break;
       case "order": order(a, d); break;
       case "dismiss":
+        // Распавшееся существо мастера призвано не было: снимать нечего, с поля уходит оно само.
+        if (d.what === "self" && r.has(f.bearer) && !r.state.active.some(b => b.kind === "being" && b.bearer === f.bearer)) { forgetActor(r, f.bearer); break; }
         for (const b of [...r.state.active]) if (b.kind === "being" && (d.what === "self" ? b.bearer === f.bearer :
           d.what.kind === "role" ? b.bearer === role(f, d.what) : b.ref === ref(d.what) && b.source === f.source)) remove(r, b);
         break;

@@ -5,7 +5,6 @@ import { sharedLuck } from "./data/rollAid.js";
 import { skills } from "./data/skills.js";
 import { parseDice } from "./dice.js";
 import { formatDice } from "./notation.js";
-import { sizeRank, sizes } from "./geometry/grid.js";
 import { DAMAGE_TYPES } from "./damageTypes.js";
 import { damageTypes } from "./items.js";
 import { incapable, isExhaustion, stateOf, unseenAttacker, wholeState } from "./data/states.js";
@@ -660,12 +659,6 @@ export const resistLost = (effects, who, type, facts) => live(effects, who, fact
 export const astray = (effects, who, facts) => live(effects, who, facts).find(({ mod }) => "astray" in mod)?.why;
 /** Наложения носителя, по которым who всегда знает, где он. */
 export const trackedBy = (effects, bearer, who) => effects.some(e => e.on === bearer && e.from === who && e.mods.some(mod => "tracked" in mod));
-/** Размер с наложенным: сначала рост до названного размера, затем на размер больше или меньше. */
-export const grownSize = (own, effects) => {
-    const mods = effects.flatMap(e => e.mods), grown = mods.reduce((size, mod) => "grows" in mod && sizeRank(mod.grows) > sizeRank(size) ? mod.grows : size, own);
-    const step = mods.reduce((n, mod) => "sized" in mod ? n + mod.sized : n, 0);
-    return step ? sizes[Math.min(sizes.length - 1, Math.max(0, sizes.indexOf(grown) + Math.sign(step)))] : grown;
-};
 // ── Словами ──
 const sizeWord = { tiny: "крошечный", small: "маленький", medium: "средний", large: "большой", huge: "огромный", gargantuan: "громадный" };
 const signed = (n) => (n < 0 ? "−" : "+") + Math.abs(n);

@@ -34,7 +34,7 @@ test("О пощаде спрашивают, только когда под ог�
   const table = x => game(mage("a", 0, "party", [fireball, scorchingRay, sculptSpells], { 2: 1, 3: 1 }), npc("friend", x, { side: "party" }), npc("foe", 9, { side: "foe" }));
   const ball = cast("a", fireball, { point: { x: 9, y: 0 } });
   assert.deepEqual(asked(table(2), ball), []);
-  assert.deepEqual(asked(table(10), ball), ["a: Взорвать"]);
+  assert.deepEqual(asked(table(10), ball), ["a: Кого не задеть"]);
   assert.deepEqual(asked(table(10), cast("a", scorchingRay, { slot: 2, targets: ["foe", "foe", "foe"] })), []);
   // Врага назвали при прицеле: он преуспел без броска и цел. Второй раз и чужого вне взрыва назвать нельзя.
   const w = table(2);

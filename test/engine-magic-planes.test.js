@@ -35,6 +35,11 @@ const rows = [
     t.turn("a"); t.turn("b", [11]); assert.throws(() => t.act("skill:mob:scimitar", undefined, { targets: ["a"] }, [2], "b"));
     t.turn("a", [{ x: 2, y: 2 }]); eq(t.spot("a"), [2, 2]);
   }],
+  ["Мерцание, PHB 238. Ослеп на Эфирном плане и места не видит: возвращается на ближайшее свободное, а не ждёт ответа, которого нет", () => {
+    const t = table(["blink"], { foe: { hp: 200 } }); t.cast("blink"); t.turn("b", [11]);
+    t.manual("a", { op: "apply", ref: "effect:blinded" });
+    t.turn("a"); eq(t.spot("a"), [2, 4]);
+  }],
   ["Туманный шаг, PHB 277. 30 футов в видимое свободное место, без хода и ударов вслед", () => {
     const t = table(["misty-step"]);
     t.noCast("misty-step", at(9, 4)); t.noCast("misty-step", at(3, 4));

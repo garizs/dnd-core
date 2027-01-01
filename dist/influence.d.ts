@@ -1,6 +1,6 @@
 import type { Protection } from "./combat.js";
 import type { Ability } from "./character.js";
-import type { ActiveEffect, Condition, DamageType, Dice, Effect, Filter, Mechanic, Mod, Outcome, Peril, PlanDie, RollKind, RollPart, Size, When } from "./mechanic.js";
+import type { ActiveEffect, Condition, DamageType, Dice, Effect, Filter, Mechanic, Mod, Outcome, Peril, PlanDie, RollKind, RollPart, When } from "./mechanic.js";
 export type Effects = readonly ActiveEffect[];
 /** PHB RU, с. 222, 248, XGE RU, с. 157. При перенаправлении способ удара
  * остаётся исходным. Дальность ответа считают от фактического получателя. */
@@ -444,8 +444,6 @@ export declare const resistLost: (effects: Effects, who: string, type: string, f
 export declare const astray: (effects: Effects, who: string, facts?: Facts) => Reason | undefined;
 /** Наложения носителя, по которым who всегда знает, где он. */
 export declare const trackedBy: (effects: Effects, bearer: string, who: string) => boolean;
-/** Размер с наложенным: сначала рост до названного размера, затем на размер больше или меньше. */
-export declare const grownSize: (own: Size, effects: Effects) => Size;
 /** PHB RU, с. 92. Порядок видов задан записью и ничего не говорит о порядке существ на карте. */
 export declare function presentKinds(rule: Extract<Mod, {
     presence: unknown;

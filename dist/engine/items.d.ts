@@ -1,9 +1,9 @@
 import type { Step } from "../skills/kit/index.js";
 import { type Frame } from "./frame.js";
 import { type Id, type Point } from "./world.js";
-/** До выбора целей достаточно проверить нижнюю границу цены. Целевые
- * компоненты проверяются при исполнении, когда уже известен носитель. */
-export declare function canSupply(f: Frame): boolean;
+/** Чего не хватит, словами. Опись неизвестна — спросят при исполнении.
+ * Пока цели не названы, считаем по одной и смотрим только на вещи заклинателя. */
+export declare function lacksComponent(f: Frame, ids?: readonly Id[]): string | undefined;
 export declare function materials(f: Frame, ids: Id[]): void;
 type Treatment = Extract<Step, {
     do: "item";

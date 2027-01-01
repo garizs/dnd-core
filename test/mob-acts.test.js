@@ -128,6 +128,18 @@ test('Спасбросок после попадания: сложность о�
   assert.equal(act(editBody(hard, { set: 'score', id: 'con', value: 10 }), id).outcome.hit[1].check.dc.fixed, 21);
 });
 
+test('Своя сложность снята: повторный спасбросок снова идёт за первым, и состояние остаётся в редакторе', () => {
+  const { recipe, id } = addKit(blankMob(), 'breath');
+  const back = edited(recipe, id, { number: 15 }, { status: { id: 'frightened', term: 'save' } }, { number: null });
+  const dcs = r => { const { check, outcome } = act(r, id); return [check.dc.fixed, outcome.fail[1].effect.retry.check.dc.fixed]; };
+  const strong = editBody(back, { set: 'score', id: 'con', value: 20 });
+  assert.deepEqual([dcs(back), dcs(strong)], [[10, 10], [15, 15]]);
+  assert.deepEqual(read(strong, id).status, { id: 'frightened', term: 'save' });
+  // Другая характеристика моба ведёт за собой обе, а снова своё число держат обе.
+  const wise = edited(editBody(back, { set: 'score', id: 'wis', value: 18 }), id, { check: { own: 'wis' } });
+  assert.deepEqual([dcs(wise), dcs(editBody(edited(strong, id, { number: 17 }), { set: 'score', id: 'con', value: 10 }))], [[14, 14], [17, 17]]);
+});
+
 test('Напечатанная сложность не меняется, когда у книжного действия сменили состояние', () => {
   let seen = 0;
   for (const c of all) for (const { act: { id } } of recipeOf(c).acts) {
@@ -191,6 +203,16 @@ test('Проба: двадцать удваивает кости удара, п�
   assert.deepEqual([plain.total, plain.crit, plain.dice.length, plain.sums], [16, undefined, 4, [{ amount: 4, type: 'piercing' }, { amount: 3, type: 'necrotic' }]]);
   assert.deepEqual([crit.crit, crit.dice.length, crit.sums], [true, 8, [{ amount: 5, type: 'piercing' }, { amount: 6, type: 'necrotic' }]]);
   assert.equal(meanOf(one), 16);
+});
+
+test('Проба лечащего заклинания показывает кости и сколько хитов вернётся', () => {
+  const tried = id => { const r = addSpell(blankMob(), spells[id], { kind: 'day', count: 1 }); return tryAct(act(r.recipe, r.id), () => 3); };
+  // PHB RU, с. 235, 261, 269: «Лечение ран», «Полное исцеление», «Псевдожизнь».
+  assert.deepEqual(tried('cure-wounds'), { dice: [{ d: 8, v: 3, type: 'healing' }], sums: [{ amount: 3, kind: 'heal' }] });
+  assert.deepEqual(tried('false-life'), { dice: [{ d: 4, v: 3, type: 'healing' }], sums: [{ amount: 7, kind: 'temp' }] });
+  assert.deepEqual(tried('heal'), { dice: [], sums: [{ amount: 70, kind: 'heal' }] });
+  const silent = mobSpells.filter(s => /"kind":"(heal|temp)"/.test(JSON.stringify(s.outcome)) && !tried(s.id).sums.some(x => x.kind));
+  assert.deepEqual(silent.map(s => s.id), []);
 });
 
 test('Любое заклинание каталога становится действием моба за ячейку и в день', () => {

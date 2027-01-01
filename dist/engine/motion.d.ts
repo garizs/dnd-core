@@ -17,6 +17,9 @@ type Collision = NonNullable<Extract<Step, {
 }>["collision"]>;
 /** PHB 251. Оболочку катят вместе с тем, кто внутри: прямо к точке и до первой преграды. */
 export declare function carry(r: Run, u: Actor, to: Point): void;
+/** Раздаётся на новый размер туда, где есть место: новый квадрат накрывает прежний, ни на кого не ложится и не режется стеной (PHB 191).
+ * was — прежняя ширина. Ответ «нет» оставляет фигуру где была, что с этим делать, решает позвавший. */
+export declare function spread(r: Run, u: Actor, was: number): boolean;
 /** Стена, предмет или другое существо на клетках фигуры. */
 export declare function crowded(r: Run, u: Actor, at: Point): boolean;
 /** Движение вдоль прямой. Карта проверяет только очередную клетку:

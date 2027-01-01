@@ -33,8 +33,9 @@ export function openWorld(world, own, visible = Object.keys(world.state.actors))
             actors: Object.fromEntries(Object.values(actors).filter(a => seen(a.id)).map(a => {
                 if (mine.has(a.id))
                     return [a.id, a];
-                const { id, position, side, size, name, object, npc, dead } = a;
-                return [id, actor(id, { position, side, size, name, object, npc, dead, unknown: true, secretType: true,
+                const { id, position, side, size, name, object, npc, dead, diedAt } = a;
+                return [id, actor(id, { position, side, size, name, object, npc, dead, diedAt, unknown: true, secretType: true,
+                        ...(!a.noHp && { looks: a.hp > 0 ? "up" : a.stable ? "stable" : "down" }),
                         scores: {}, speed: {}, level: 0, hp: 0, maxHp: 0, type: "" })];
             })),
             active: publicActive,

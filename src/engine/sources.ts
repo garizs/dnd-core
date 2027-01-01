@@ -1,7 +1,7 @@
 import { barrier } from "./barriers.js";
 import { withinAura } from "./arena.js";
 import { exhaustionSource, isExhaustion } from "./exhaustion.js";
-import { always, roles, sides, skills, type Cond, type Deed, type Effect, type Mod, type Stat, type Thing, type Tuning } from "../skills/kit/index.js";
+import { always, roles, sides, sizes, skills, type Cond, type Deed, type Effect, type Mod, type Stat, type Thing, type Tuning } from "../skills/kit/index.js";
 import { ref, same, tuneKey, type Action } from "./book.js";
 import { alongside, frame, linkedStep, matches, role, selected, unitSource, type Frame, type Signal, type Source } from "./frame.js";
 import { holds, testAll } from "./conditions.js";
@@ -13,8 +13,36 @@ import type { Run } from "./runtime.js";
 export const center = (r: Run, a: Place): Point => a.follows && r.has(a.follows) ? r.actor(a.follows).position : a.at;
 /** Круг вокруг существа меряют от занятых им клеток, а не от угла сетки (PHB 204). */
 export const bodyWidth = (r: Run, a: Place): number | undefined => a.area.cells || a.area.ring !== undefined ? undefined :
-  a.follows && r.has(a.follows) ? a.area.s === "sphere" ? widthOf(r.actor(a.follows).size) : undefined : a.body;
+  a.follows && r.has(a.follows) ? a.area.s === "sphere" ? wide(r, r.actor(a.follows)) : undefined : a.body;
 export const widthOf = (size: string) => ({ large: 2, huge: 3, gargantuan: 4 }[size] ?? 1);
+export const resizes = (def: Effect) => def.mods.some(m => m.m === "num" && m.what.id === "size");
+/** Размер сейчас: своё тело и всё наложенное на него по порядку (PHB 191, 284). Это единственный расчёт, стол показывает его ответ.
+ * Одинаковые эффекты не складываются (PHB 205), а тому, кому при наложении не хватило места, размер не меняется. */
+export function sizeOf(r: Run, u: Actor): string {
+  const own = sizeIndex(u.size), met = new Set<Ref>();
+  let step = own;
+  for (const a of r.state.active) {
+    if (a.bearer !== u.id || a.kind !== "effect" || a.cramped || met.has(a.ref)) continue;
+    const def = r.book.of("effect", a.ref), guard = "size:" + a.key;
+    if (!def || !resizes(def) || r.guard.has(guard)) continue;
+    // Условие наложения и подавляющее его место сами спрашивают, где стоит фигура.
+    r.guard.add(guard);
+    try {
+      if (paused(r, a)) continue;
+      met.add(a.ref);
+      const f = frame(r, unitSource(r, u, def, a), undefined, 0);
+      for (const m of def.mods) {
+        if (m.m !== "num" || m.what.id !== "size" || !testAll(f, m.if)) continue;
+        const n = amount(f, m.n);
+        step = m.by === "add" ? step + n : m.by === "set" ? n : m.by === "min" ? Math.max(step, n) : m.by === "max" ? Math.min(step, n) : step * n;
+      }
+    } finally { r.guard.delete(guard); }
+  }
+  const last = sizes.gargantuan.step;
+  return step === own ? u.size : Object.values(sizes).find(s => s.step === Math.max(0, Math.min(last, step)))!.id;
+}
+/** Сколько клеток по стороне занимает сейчас. */
+export const wide = (r: Run, u: Actor) => widthOf(sizeOf(r, u));
 /** PHB 245. Заклинание не выше предела, наложенное снаружи, внутри преграды
  * не действует. Смотрим собственный круг заклинания, а не потраченную ячейку. */
 export function repelled(r: Run, spell: string, from: Id, id: Id, at?: Point) {
@@ -43,7 +71,7 @@ export function inside(r: Run, a: Place, id: Id, p?: Point, whole = false) {
   const body = own(r.state.actors, id);
   if (!body || a.spare.includes(id) || planeOf(r, id) !== "material") return false;
   if (a.origin.startsWith("spell:") && repelled(r, a.origin, a.source, id, p)) return false;
-  const at = p ?? body.position, c = center(r, a), w = widthOf(body.size), reaches = openings(r, a);
+  const at = p ?? body.position, c = center(r, a), w = wide(r, body), reaches = openings(r, a);
   if (flownOver(r, a.area, id, at)) return false;
   if (reaches && !whole && !a.gaps?.length && !cellsUnder(at, w).some(reaches)) return false;
   if (!whole && !a.gaps?.length) {
@@ -83,14 +111,14 @@ export const together = (r: Run, a: Id, b: Id) => a === b || planeOf(r, a) === p
 export function apart(r: Run, a: Id, b: Id): number {
   if (!r.has(a) || !r.has(b)) return Infinity;
   const left = r.actor(a), right = r.actor(b);
-  return r.map.distance(nearestCell(left, right.position), nearestCell(right, left.position));
+  return r.map.distance(nearestCell(r, left, right.position), nearestCell(r, right, left.position));
 }
-export function nearestCell(u: Actor, p: Point): Point {
-  const span = widthOf(u.size) - 1;
+export function nearestCell(r: Run, u: Actor, p: Point): Point {
+  const span = wide(r, u) - 1;
   return { ...u.position, x: Math.max(u.position.x, Math.min(u.position.x + span, p.x)),
     y: Math.max(u.position.y, Math.min(u.position.y + span, p.y)) };
 }
-export const pointDistance = (r: Run, u: Actor, p: Point) => r.map.distance(p, nearestCell(u, p));
+export const pointDistance = (r: Run, u: Actor, p: Point) => r.map.distance(p, nearestCell(r, u, p));
 export function liveOn(r: Run, id: Id, what: Effect | "this", f?: Frame, mine = false): Active | undefined {
   if (what === "this" && f?.live && f.live.bearer === id && (!mine || f.live.source === f.owner) && f.live.key === id + "/" + f.live.ref) return f.live;
   return r.state.active.find(a => {
@@ -448,7 +476,7 @@ export function inPlainSight(r: Run, from: Id, id: Id, e?: Signal): boolean {
   const veiled = () => r.map.lighting?.(at) === "dim" || r.state.active.some(z => z.kind === "zone" &&
     r.book.of("zone", z.ref)?.mods.some(m => m.m === "obscured") && r.map.contains(z.area, center(r, z), at, 1));
   const behind = (ally: boolean) => r.actors().some(o => o.id !== id && o.id !== from && !o.dead && (ally ? o.side === u.side :
-    sizeIndex(o.size) > sizeIndex(u.size)) && apart(r, o.id, id) <= 5 && r.map.distance(eye.position, o.position) < r.map.distance(eye.position, at));
+    sizeIndex(sizeOf(r, o)) > sizeIndex(sizeOf(r, u))) && apart(r, o.id, id) <= 5 && r.map.distance(eye.position, o.position) < r.map.distance(eye.position, at));
   return !mods(r, id, "hideIn", e).some(({ mod: { where } }) => where === "sight" || where === "dim" && r.map.lighting?.(at) === "dim" ||
     where === "lightObscured" && veiled() || where === "behindAlly" && behind(true) || where === "behindCreature" && behind(false) ||
     where === "naturalCover" && (veiled() && r.map.lighting?.(at) !== "dim" || r.map.terrain(at).some(g => ["plants", "forest", "rain", "snow", "storm"].includes(g))));

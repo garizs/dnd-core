@@ -21,6 +21,7 @@ export const moments = [
     "hit", "miss", // исход известен, урона ещё нет
     "damageRolled", // кости урона выпали, хиты ещё не сняты
     "hurt", // урон получен
+    "taken", // удар разобран целиком: хиты уже сняты, даже если часть урона или весь он не прошёл
     "dropped", // хиты упали до нуля
     "died",
     "struck", "undone", "acted", "spent", "hurtBy",
@@ -54,6 +55,7 @@ export const on = {
     miss: (by, to, ...conds) => event("miss", by, to, { if: conds }),
     /** Кости урона выпали, хиты ещё не сняты: здесь прибавляют и убавляют. */ damage: (by, to, ...conds) => event("damageRolled", by, to, { if: conds }),
     /** Источник и пострадавший после снятия хитов. */ hurtBy: (by, to, ...conds) => event("hurtBy", by, to, { if: conds }),
+    /** Подвергся урону: хиты уже сняты, а защита от самого вида урона не мешает. */ taken: (by, to, ...conds) => event("taken", by, to, { if: conds }),
     spent: (who, pool, ...conds) => event("spent", who, undefined, { what: pool, if: conds }),
     hurt: (who, ...conds) => event("hurt", who, undefined, { if: conds }),
     /** Хиты упали до нуля, но существо ещё не упало. by — кто довёл. */ dropped: (who, by, ...conds) => event("dropped", who, by, { if: conds }),

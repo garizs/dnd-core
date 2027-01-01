@@ -386,7 +386,7 @@ export function pursue(job, seed, { proof = true, log, steps = 5 } = {}) {
     for (const c of flatten(aim.if, pick)) if (!["active"].includes(c.if) || random() < 0.7) achieve(c, ctx);
     if (aim.range === "touch" || typeof aim.range === "number" && aim.range <= 5 || aim.a === "around" && (aim.feet ?? 5) <= 5) near(t, id);
   }
-  const attackTimes = new Set(["attack", "attackRolled", "targeted", "hit", "miss", "damageRolled", "struck", "attackNext", "hurtBy", "acted", "declare", "used", "hurt", "touched", "dropped", "died"]);
+  const attackTimes = new Set(["attack", "attackRolled", "targeted", "hit", "miss", "damageRolled", "struck", "attackNext", "hurtBy", "taken", "acted", "declare", "used", "hurt", "touched", "dropped", "died"]);
   function strike(by, to, terms) {
     if (!u2(by) || !u2(to) || by === to) return;
     const r = new Run(w), blow = terms.filter(c => c.if === "blow").flatMap(c => c.is.map(x => x.id)), arm = terms.filter(c => c.if === "arm").flatMap(c => c.has.map(x => x.id));
@@ -544,7 +544,7 @@ export function pursue(job, seed, { proof = true, log, steps = 5 } = {}) {
     if (cause?.kind === "spell" && u2(causer ?? by)) return magic(causer ?? by, causer ? by : to, terms);
     if (attackTimes.has(hook.at)) {
       const actor = hook.at === "hurt" ? causer : by, goal = hook.at === "hurt" ? by : to === by ? pick(["a", "b", "c"].filter(id => id !== by && u2(id))) : to;
-      const wanted = [...terms, ...hook.at === "miss" ? [{ if: "failure" }] : ["hit", "damageRolled", "hurt", "hurtBy"].includes(hook.at) ? [{ if: "success" }] : []];
+      const wanted = [...terms, ...hook.at === "miss" ? [{ if: "failure" }] : ["hit", "damageRolled", "hurt", "hurtBy", "taken"].includes(hook.at) ? [{ if: "success" }] : []];
       return spelled || element && (hook.at !== "hit" || random() < 0.5) && actor === me && random() < 0.7 ? magic(actor, goal, wanted) : strike(actor, goal, wanted);
     }
     const command = provoke(w, hook, bearer, bearer === "a" ? "b" : "a", rows.get(job.plan).inputs[job.input]?.alternatives[job.alternative]?.terms ?? []);

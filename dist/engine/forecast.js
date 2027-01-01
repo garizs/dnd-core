@@ -13,13 +13,26 @@ import { area, candidates, countTargets, picking, placedShape, pointFor, range, 
 import { sharePool, validShares } from "./shares.js";
 import { canStrikePoint, looseObject } from "./strike-point.js";
 import { canFollow } from "./again.js";
+import { landing, roomAt } from "./bodies.js";
 import { continuation, uncertainTarget } from "./events.js";
+import { lacksComponent } from "./items.js";
 import { allows, canHelp, drawBlade, grantedWays, helping, loadShot, handAttack, hands, prepare, request } from "./use.js";
 import { dropFocus } from "./life.js";
 import { preparations } from "./metamagic.js";
 import { gives, strikeExtras } from "./signs.js";
 import { Unknown } from "./value.js";
 import { never } from "./world.js";
+/** Размеры тех, кто встанет на точку. Предел опасности или круг ячейки ещё не известен — не известен и размер. */
+function bodies(f) {
+    try {
+        return landing(f);
+    }
+    catch (e) {
+        if (e instanceof Pause || e instanceof Unknown || e instanceof Invalid)
+            return [];
+        throw e;
+    }
+}
 function distance(n) { return Number.isFinite(n) ? { range: n } : {}; }
 export function targeting(f, at = f.part?.at) {
     if (!at) {
@@ -40,7 +53,8 @@ export function targeting(f, at = f.part?.at) {
         case "point": {
             const z = placedShape(f), shape = z ? area(f, z.shape) : undefined;
             const path = shape?.s === "cells" || z?.shape.s === "wall" && z.shape.bends || at.count !== undefined;
-            return { kind: path ? "cells" : shape ? "area" : "point", ...distance(range(f, at.range)), ...(at.free ? { free: true } : {}),
+            const width = shape || path ? 1 : Math.max(1, ...bodies(f));
+            return { kind: path ? "cells" : shape ? "area" : "point", ...distance(range(f, at.range)), ...(width > 1 && { width }), ...(at.free ? { free: true } : {}),
                 ...(shape ? { shape, ...(!path && (shape.s === "wall" || shape.s === "line") && { direction: true }) } : {}),
                 ...(path && shape ? { max: at.count !== undefined ? amount(f, at.count) : shape.count ?? Math.floor(shape.size / 5) } : at.count !== undefined ? { max: amount(f, at.count) } : {}) };
         }
@@ -143,7 +157,7 @@ function offered(f, plan, error) {
     const name = part?.ready === "release" || help ? part.name : weapon ?? entry?.name ?? part.name;
     const arm = f.blow?.weapon;
     const item = r.actor(bearer).items.find(i => i.id === (f.item ?? arm?.id));
-    const icon = arm || item ? { ...(item?.baseId && { baseId: item.baseId }), ...(item?.magicId && { magicId: item.magicId }),
+    const icon = arm || item || part?.art ? { ...(part?.art && { art: part.art }), ...(item?.baseId && { baseId: item.baseId }), ...(item?.magicId && { magicId: item.magicId }),
         ...(arm?.damage && { damage: arm.damage }) } : undefined;
     const issued = { ...f, slot: level ?? 0, spent: plan?.spent ?? 0 };
     let intent;
@@ -173,7 +187,7 @@ function offered(f, plan, error) {
                 throw e;
         }
     }
-    return { id: "", actor: bearer, by, name, command, aim: intent, category: category(f), costs: cost,
+    return { id: "", actor: bearer, by, name, command, aim: intent, category: category(f), costs: cost, ...(plan?.time && { time: plan.time }),
         ...(facts.length ? { gives: facts } : {}),
         ...(help ? { help: true } : icon && { icon }),
         ...(level !== undefined ? { level } : {}), ...(weapon ? { weapon } : {}), ...(entry && !help ? { art: entry.id } : {}), ...(entry && "act" in entry && same(entry.act, acts.hide) ? { hides: true } : {}),
@@ -235,6 +249,12 @@ export function cards(world, id, outside = false) {
                                     continue;
                                 if (!plans.length) {
                                     rows.push(offered(f, undefined, ok ? shortage(f) : missing(f)));
+                                    continue;
+                                }
+                                // Без алмаза за 300 зм стол откажет, поэтому и кнопка говорит об этом сразу (PHB 2014, с. 203).
+                                const bare = lacksComponent(f);
+                                if (bare) {
+                                    rows.push(offered(f, undefined, bare));
                                     continue;
                                 }
                                 const levels = new Set();
@@ -369,6 +389,11 @@ function outlook(world, command) {
                 pointFor(f, shift.origin, shift.range, false, shift.sees);
         }
         const ids = r.probe(() => resolveAt(f, f.part?.at)).filter(id => !f.spell || !repelled(r, ref(f.spell), f.by, id));
+        const widths = f.part?.at?.a === "point" && f.aim.point && !f.aim.cells?.length ? bodies(f) : [], fit = widths.filter(w => w === 1 || roomAt(f, f.aim.point, w));
+        requireThat(!widths.length || fit.length, "Не помещается", "blocked");
+        const width = Math.max(1, ...widths) > 1 ? { width: Math.max(...fit) } : {};
+        const few = lacksComponent(f, ids);
+        requireThat(!few, few ?? "");
         if (f.aim.shares) {
             const pool = sharePool(f.part?.do);
             requireThat(pool !== undefined && validShares(amount(f, pool), ids, f.aim.shares), "Неверные доли");
@@ -379,10 +404,10 @@ function outlook(world, command) {
         catch (e) {
             if (!(e instanceof Pause))
                 throw e;
-            return { legal: true, costs, targets: ids.map(id => ({ id, chance: null, bonus: null, dc: null })) };
+            return { legal: true, costs, ...width, targets: ids.map(id => ({ id, chance: null, bonus: null, dc: null })) };
         }
         const extra = ids.length === 1 ? strikeExtras({ ...f, target: ids[0] }) : [];
-        return { legal: true, costs, ...(extra.length && { extra }), // Одна цель или несколько, знают и условия броска: щит мастера щитов, парные чары.
+        return { legal: true, costs, ...width, ...(extra.length && { extra }), // Одна цель или несколько, знают и условия броска: щит мастера щитов, парные чары.
             targets: ids.map(target => odds({ ...f, target, chosen: ids }, f.part?.check)) };
     }
     catch (error) {

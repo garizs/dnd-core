@@ -8,7 +8,7 @@ import { dropFocus } from "./life.js";
 import { amount } from "./numbers.js";
 import { isTime, pay, pickPrice, prices } from "./price.js";
 import { Invalid, requireThat } from "./runtime.js";
-import { pointDistance, widthOf } from "./sources.js";
+import { pointDistance, wide } from "./sources.js";
 import { area, candidates, choose } from "./targets.js";
 import { activate, prepare } from "./use.js";
 import { numeric } from "./value.js";
@@ -119,7 +119,7 @@ function vacant(a, p, place) {
                 if (!r.map.walkable(q, by) || r.map.cover(p, q) === "total")
                     continue;
                 if (!r.actors().some(u => !u.object && (pointDistance(r, u, q) < 5 ||
-                    blocks && r.map.contains(geom, q, u.position, widthOf(u.size)))))
+                    blocks && r.map.contains(geom, q, u.position, wide(r, u)))))
                     return q;
             }
 }

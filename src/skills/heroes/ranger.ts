@@ -53,7 +53,8 @@ export const multiattackWhirlwindAttack = skill({ id: "multiattack-whirlwind-att
 const beastBond = buff({ id: "beast-master-rangers-companion", name: "Спутник следопыта", mods: [
   num(stats.ac, prof), num(stats.attack, prof), num(stats.damage, prof), num(stats.checks, prof, proficientCheck), num(stats.saves, prof, proficientSave),
 
-  control("gm", {}, any(not(able(source)), say("Следопыта нет рядом"))),
+  // Хозяина нет на поле или он не может действовать: это стол видит сам и не спрашивает.
+  control("gm", {}, not(able(source))),
 ] });
 /** Сколько раз зверь бьёт по приказу «Атака». */
 export const beastOrderAttacks = named("beast-master-order-attacks", "Атак зверя по приказу", 1);

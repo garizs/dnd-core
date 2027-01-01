@@ -27,8 +27,6 @@ export interface TurnLabels {
   offline: string;
   takeOver: string;
   takeOverHint: string;
-  deathSave: string;
-  deathSaveHint: string;
   skip: string;
   skipWord: string;
   skipHint: string;
@@ -82,8 +80,6 @@ export const turnRussian: TurnLabels = {
   offline: "Нет связи",
   takeOver: "Ходить за игрока",
   takeOverHint: "Открыть действия героя до конца хода",
-  deathSave: "Спасбросок от смерти",
-  deathSaveHint: "Спасбросок от смерти за игрока",
   skip: "Пропустить ход за игрока",
   skipWord: "Пропустить",
   skipHint: "Пропустить ход за игрока",

@@ -106,6 +106,18 @@ test("портрет героя один и тот же в углу экрана
     assert.match(part, /<img alt="" src="data:image\/png;base64,AA"/);
 });
 
+// Два способа могут отличаться только ценой: действие это или бонусное, видно у каждого и у выбранного, когда ряд свёрнут.
+test("у способа рядом с именем стоит его цена", () => {
+  const way = (key, cost, more) => ({ key, name: key, art: "spell:web", cost, ...more });
+  const plate = (items, folded) => draw("AimPanel", { title: "Рука", choices: [{ key: "way", label: "Рука", items, folded, onPick: nothing }] });
+  const costs = markup => [...markup.matchAll(/data-economy="(\w+)"/g)].map(([, kind]) => kind), two = [way("Вскрывает", "action", { pressed: true }), way("Вскрывает, быстро", "bonus")];
+  assert.deepEqual(costs(plate(two)), ["action", "bonus"]);
+  const now = plate([way("Вскрывает", "action"), way("Вскрывает, быстро", "bonus", { pressed: true })], true);
+  assert.deepEqual(costs(now), ["bonus"]);
+  assert.match(now, /aria-label="Рука: Вскрывает, быстро, Бонусное действие"/);
+  assert.deepEqual(costs(plate([way("Сама", "free", { pressed: true })])), []);
+});
+
 test("фигура врага не выдаёт хиты и бросок", () => {
   const markup = draw("Token", { token: { ...token, fx: [{ id: "secret", kind: "save", ok: false }] } });
   assert.doesNotMatch(said(markup), /хитов|Сл|[<≥]/);

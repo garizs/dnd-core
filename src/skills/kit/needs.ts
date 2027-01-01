@@ -23,7 +23,6 @@ export type Cond =
   | { if: "remainingMovement"; who: Role; feet: Num } | { if: "sameSpecies"; who: Role; other: Role }
   | { if: "anchored" | "hasLegs"; who: Role }
   | { if: "isArmor"; who: Role } | { if: "rockLike" }
-  | { if: "fits"; who: Role; size: Size }
   | { if: "skillTraining"; who: Role; what: Choice | Skill; how: "proficient" | "expert" }
   | { if: "nearGround"; who: Role; is: Ground; feet: Num; of?: Zone | "this" }
   | { if: "againstWind"; who: Role }
@@ -267,7 +266,6 @@ export const usingFocus = (what: Thing<"tool"> | Item | "this"): Cond => ({ if: 
 export const skillTraining = (who: Role, what: Choice | Skill, how: "proficient" | "expert"): Cond => ({ if: "skillTraining", who, what, how });
 export const nearGround = (who: Role, is: Ground, feet: Num, of?: Zone | "this"): Cond => ({ if: "nearGround", who, is, feet, ...(of ? { of } : {}) });
 export const againstWind = (who: Role): Cond => ({ if: "againstWind", who });
-export const fits = (who: Role, size: Size): Cond => ({ if: "fits", who, size });
 export const isArmor = (who: Role): Cond => ({ if: "isArmor", who });
 export const rockLike: Cond = { if: "rockLike" };
 export const anchored = (who: Role): Cond => ({ if: "anchored", who });

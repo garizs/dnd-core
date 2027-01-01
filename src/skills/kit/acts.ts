@@ -11,6 +11,6 @@ export const acts = {
   meleeStrike: act("melee-strike", "Один рукопашный удар оружием"), rangedStrike: act("ranged-strike", "Один выстрел или бросок"), unarmedStrike: act("unarmed-strike", "Безоружный удар"),
   offhand: act("offhand", "Удар второй рукой"), opportunity: act("opportunity", "Удар вслед"), dash: act("dash", "Рывок"), disengage: act("disengage", "Отход"), dodge: act("dodge", "Уклонение"),
   help: act("help", "Помощь"), hide: act("hide", "Засада"), search: act("search", "Поиск"), ready: act("ready", "Подготовка"), hitDie: act("hit-die", "Кость Хитов на отдыхе"), useObject: act("use-object", "Использование предмета"),
-  grapple: act("grapple", "Захват"), shove: act("shove", "Толчок"), castSpell: act("cast-spell", "Наложить заклинание"), pickLock: act("pick-lock", "Вскрыть замок или ловушку"), stand: act("stand", "Встать"), jump: act("jump", "Прыжок"),
+  grapple: act("grapple", "Захват"), shove: act("shove", "Толчок"), castSpell: act("cast-spell", "Наложить заклинание"), stand: act("stand", "Встать"), jump: act("jump", "Прыжок"),
   potion: act("potion", "Выпить зелье"), deathSave: act("death-save", "Спасбросок от смерти"), escape: act("escape", "Вырваться"), move: act("move", "Перемещение"), check: act("check", "Проверка"), mount: act("mount", "Сесть или слезть со скакуна"), stayMounted: act("stay-mounted", "Удержаться в седле"), putOn: act("put-on", "Надеть или снять доспех"), multiattack: act("multiattack", "Мультиатака"),
 } as const;

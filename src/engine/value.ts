@@ -2,7 +2,7 @@ import { abilities, dex, stats, type Stat, type Way } from "../skills/kit/index.
 import { type Signal, ability, seed } from "./frame.js";
 import type { PlanDie } from "../mechanic.js";
 import { amount, modifier, rollTerm, sizeIndex } from "./numbers.js";
-import { skips, matchesStat, mods } from "./sources.js";
+import { skips, matchesStat, mods, sizeOf } from "./sources.js";
 import { Run, Pause, reject } from "./runtime.js";
 import { own, type Actor, type Id, type World } from "./world.js";
 
@@ -21,10 +21,11 @@ export class FixedRead extends Run {
 const earlyFloor: readonly Term["op"][] = ["base", "set", "min", "add", "times", "max"];
 const modes: readonly Term["op"][] = ["base", "set", "add", "times", "min", "max"];
 
-function base(r: Run, u: Actor, stat: Stat, e?: Signal): number {
+/** dice: величину считают для броска, и кости слагаемых уходят в него же. Иначе кость «Благословения» спросили бы отдельно от к20 концентрации. */
+function base(r: Run, u: Actor, stat: Stat, e?: Signal, dice?: PlanDie[]): number {
   const id = u.id, f = { ...seed(r, id), signal: e };
   const mod = (ab: string) => modifier(f, id, ab);
-  const n = (what: Stat) => numeric(r, what, id, e);
+  const n = (what: Stat) => compute(r, what, id, e, undefined, false, dice);
   const magic = e?.casting?.by === id ? e.casting.magic : undefined;
   const cast = () => mod(magic?.ability ?? u.casting ?? "int");
   const gear = (field: (s: NonNullable<Actor["items"][number]["stats"]>) => number | undefined) =>
@@ -33,7 +34,7 @@ function base(r: Run, u: Actor, stat: Stat, e?: Signal): number {
   switch (stat.id) {
     case "hp": return u.hp;
     case "max-hp": return u.hpOverride ?? u.maxHp;
-    case "size": return sizeIndex(u.size);
+    case "size": return sizeIndex(sizeOf(r, u));
     case "prof": return u.prof ?? Math.floor((Math.max(1, u.level) - 1) / 4) + 2;
     // PHB 173. Предел любой характеристики 30.
     case "score": return Math.min(30, (own(u.scores, stat.of?.id ?? "") ?? reject("У участника нет характеристики")) + gear(s => s.abilityBonuses?.[stat.of!.id]));
@@ -115,15 +116,17 @@ function compute(r: Run, what: Stat, id: Id, e?: Signal, terms?: Term[], adjusti
   const u = r.actor(id);
   if (u.unknown) throw new Unknown();
   if (what.id === "hp" && !adjustingHp) return u.hp;
+  // Размер со всеми наложениями считает sizeOf: от него же зависит, где фигура стоит.
+  if (what.id === "size") return base(r, u, what, e);
   e ??= previewCheck(what, id);
   const key = "value:" + id + ":" + what.id + ":" + (what.of?.id ?? "");
-  if (r.guard.has(key)) return base(r, u, what, e);
+  if (r.guard.has(key)) return base(r, u, what, e, dice);
   r.guard.add(key);
   try {
     const way = what.id.startsWith("speed:") ? what.id.slice(6) : undefined;
     const active = mods(r, id, ["num", "speed", "acBase", "retainStats"], e, e?.victim ?? id, what);
     const list: Term[] = [];
-    let initial = base(r, u, what, e);
+    let initial = base(r, u, what, e, dice);
     let origin = what.name;
     const guard = what.id === "ac" ? u.items.find(i => i.worn && i.armor?.cat === "shield") : undefined;
     let includedShield = u.ac === undefined ? guard?.armor?.base ?? 0 : 0;

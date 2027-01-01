@@ -13,7 +13,7 @@ import { importHazard } from "./customAction.js";
 import { frame, seed, unitSource } from "./frame.js";
 import { attach, place, remove } from "./life.js";
 import { requireThat, type Run } from "./runtime.js";
-import { flownOver, widthOf } from "./sources.js";
+import { flownOver, wide } from "./sources.js";
 import { perform } from "./steps.js";
 import type { Area, Id, Manual, Place, Point, World } from "./world.js";
 
@@ -57,7 +57,7 @@ export function withSites(world: World, field: readonly OnField[]): World {
 export function withinSite(r: Run, site: Site, who: Id, at?: Point) {
   const u = r.actor(who), p = at ?? u.position;
   if (flownOver(r, site.area, who, p)) return false;
-  return !site.exempt?.includes(who) && r.map.contains(site.area, site.at, p, widthOf(u.size));
+  return !site.exempt?.includes(who) && r.map.contains(site.area, site.at, p, wide(r, u));
 }
 export function remainsInside(r: Run, key: Id, who: Id) {
   return !!r.sites?.some(site => site.key === key && withinSite(r, site, who));

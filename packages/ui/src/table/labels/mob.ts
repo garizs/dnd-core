@@ -126,6 +126,7 @@ export interface MobLabels {
   anyDamage: string;
   removeDamage: string;
   addDamage: string;
+  fullDamage: (most: number) => string;
   mean: string;
   status: string;
   resist: string;
@@ -255,6 +256,7 @@ export const mobRussian: MobLabels = {
   anyDamage: "Тип спросят при броске",
   removeDamage: "Убрать часть урона",
   addDamage: "Добавить урон",
+  fullDamage: most => "Больше " + most + " частей не помещается",
   mean: "В среднем",
   status: "Последствие",
   resist: "Спасбросок от последствия",

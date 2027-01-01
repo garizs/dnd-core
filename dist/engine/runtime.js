@@ -162,10 +162,29 @@ export class Run {
             this.secretFrom = previous ? this.notices.length : undefined;
         }
     }
+    traits = 0;
+    inTrait = false;
+    /** Всё, что сказано за время срабатывания, помечено одним номером. Вопрос посреди него метку не снимает. */
+    trait(run) {
+        if (this.inTrait)
+            return run();
+        const from = this.notices.length, trait = ++this.traits;
+        this.inTrait = true;
+        try {
+            run();
+        }
+        finally {
+            this.inTrait = false;
+            for (const n of this.notices.slice(from))
+                n.trait = trait;
+        }
+    }
     /** Удаление фигур редактором не открывает вопросов боя. */
     editing = false;
     used = new Set();
     guard = new Set();
+    /** Мастер закончил бой: последствия конца хода случаются, а отвечать на него уже незачем. */
+    closing = false;
     /** Поправки, выданные только на время вложенного действия (приём даёт ответному удару кость). */
     borrowed = [];
     lend(row, action) {
@@ -318,8 +337,8 @@ export class Run {
         const value = this.ask({ who, title, options, ...opts, kind: opts.kind ?? "choose", min, max });
         return typeof value === "string" ? [value] : [...value];
     }
-    point(who, title, from, range) {
-        const point = this.ask({ kind: "point", title, who, from, ...(range === undefined ? {} : { range }) });
+    point(who, title, from, range, width = 1) {
+        const point = this.ask({ kind: "point", title, who, from, ...(range === undefined ? {} : { range }), ...(width > 1 && { width }) });
         requireThat(range === undefined || this.map.distance(from, point) <= range, "Слишком далеко");
         return point;
     }

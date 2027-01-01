@@ -332,7 +332,7 @@ export function provoke(w, hook, owner, other, terms=[]) {
       }
       return ordinary(w, by, target);
     case "attackNext": case "attack": case "hit": case "miss": case "struck":
-    case "damageRolled": case "attackRolled": case "targeted": case "hurtBy": {
+    case "damageRolled": case "attackRolled": case "targeted": case "hurtBy": case "taken": {
       if (terms.some(t=>t.if==="falling")) return fall(target);
       if (terms.some(t=>t.if==="blow" && t.is.includes("blow:unarmed")) && !u.npc)
         return {type:"attack",actor:by,weapon:kit.acts.unarmedStrike.id,targets:[target]};
@@ -340,7 +340,7 @@ export function provoke(w, hook, owner, other, terms=[]) {
         const s = u.build?.learned.map(k => book.action(k)).find(t => t?.kind==="spell" && t.parts?.[0]?.how===kit.action);
         if (s) return commandFor(w,s.parts[0],by);
       }
-      if (hook.at==="damageRolled" && damage && !terms.some(t=>t.if==="spell" || t.if==="blow"))
+      if (["damageRolled","taken"].includes(hook.at) && damage && !terms.some(t=>t.if==="spell" || t.if==="blow"))
         return {type:"manual",actor:target,change:{op:"damage",n:3,damageType:damage}};
       return ordinary(w, by, target);
     }

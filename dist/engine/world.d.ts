@@ -255,6 +255,8 @@ export interface Actor extends Body, Life {
     /** Открытое представление не знает секретных величин даже для вычислений. */
     unknown?: boolean;
     secretType?: boolean;
+    /** Что о незнакомом видно всякому: стоит он или лежит без хитов. */
+    looks?: "up" | "down" | "stable";
 }
 export interface Expiry {
     /** Номер части с on.passed/on.every. Срабатывание само не снимает эффект. */
@@ -317,6 +319,7 @@ export interface Binding {
     rolls?: Scores;
     spent?: number;
     total?: number;
+    /** Расти было некуда: размера это наложение не меняет, остальное действует (PHB 284, TCE 45). */ cramped?: true;
     path?: (number | string)[];
     parent?: Id;
     group?: string;
@@ -428,6 +431,8 @@ export interface Geometry {
     }): ((cell: Point) => boolean) | undefined;
     path(a: Point, b: Point, who: Id): readonly Point[] | undefined;
     walkable(p: Point, who: Id): boolean;
+    /** Не режет ли место такой ширины стена или обрыв. Нет метода — стен нет. */
+    holds?(p: Point, width: number): boolean;
     terrain(p: Point, from?: Point, who?: Id): readonly Ground[];
     /** Фигура, которую мастер скрыл. Открытые её места не замечают: отказ выдал бы её игроку. */
     offstage?(who: Id): boolean;
@@ -723,11 +728,13 @@ export type Question = Ask & ({
     options: Alternative[];
     min: number;
     max: number;
-    repeat?: boolean;
+    repeat?: boolean; /** О ком вопрос. Имени в заголовке нет: как его назвать, зависит от того, кто читает. */
+    target?: Id;
 } | {
     kind: "point";
     from: Point;
-    range?: number;
+    range?: number; /** Сторона места того, кто туда встанет, если оно больше клетки. */
+    width?: number;
 } | {
     kind: "number";
     min: number;
@@ -766,7 +773,8 @@ export interface Notice {
     pass?: boolean;
     crit?: boolean;
     gm?: boolean;
-    deathSave?: true; /** Спасбросок решал, удержится ли концентрация. */
+    deathSave?: true; /** Номер того, что сработало на границе хода: у него свой хозяин и своё название. */
+    trait?: number; /** Спасбросок решал, удержится ли концентрация. */
     focus?: true;
 }
 export declare function own<T>(values: Readonly<Record<string, T>>, key: string): T | undefined;

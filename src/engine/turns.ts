@@ -28,7 +28,12 @@ function retry(r: Run, id: Id, edge: "start" | "end") {
   for (const a of r.state.active.slice()) {
     if (!r.has(id) || a.bearer !== id || a.retry?.edge !== edge || !r.alive(a.key)) continue;
     const stat = ability(a.retry.ability);
-    if (stat && specialSave({ ...seed(r, id), live: a }, stats.save(stat), id, a.retry.dc).pass) remove(r, a);
+    if (!stat) continue;
+    const { dc } = a.retry, name = r.book.of("effect", a.ref)?.name;
+    r.trait(() => {
+      if (name) r.notices.push({ kind: "use", actor: id, name, source: a.ref, ...(a.hidden && { gm: true }) });
+      if (specialSave({ ...seed(r, id), live: a }, stats.save(stat), id, dc).pass) remove(r, a);
+    });
   }
 }
 /** PHB 2014, с. 197. Успех от итога, крайние значения от самой кости. */
@@ -126,6 +131,7 @@ export function endsWithBattle(a:Active):boolean {
 export function stopBattle(r: Run, id: Id) {
   const c = r.state.clock;
   requireThat(c.current === id, "Не его ход");
+  r.closing = true;
   end(r, id);
   boundary(r);
   c.current = "";

@@ -8,6 +8,7 @@ const { customTemplate, unconverted } = await load("engine/custom");
 const { blankMob, buildMob, recipeOfOld, editBody, isMobRecipe, plainMobRecipe, recipeOf } = await load("mob");
 const { addKit, addSpell, editAct, setCaster } = await load("mob-acts");
 const { setGift, setGiftNumber } = await load("mobTraits");
+const bestiary = await load("data/creatures");
 const face = { id: "mine", name: "Мастер" };
 function setup(recipe) {
   const saved = copy(buildMob(recipe, face));
@@ -132,6 +133,27 @@ test("Старый удар с ручным бонусом и неизвестн
   w.state = result.before;
   execute(w,change);
   assert.deepEqual(w.state.actors.a.restChoices[id],[alternate]);
+});
+
+test("Рисунок, выбранный мастером, виден на карточке боя, а правил не меняет", () => {
+  const art = "item:whip", drawn = (w, skill) => cards(w,"a").filter(c => !skill || c.command.skill === ref(skill)).map(c => c.icon?.art);
+  const own = blankMob();
+  const plain = setup(editAct(own,own.acts[0].act.id,{ art })).w;
+  assert.deepEqual(drawn(plain).filter(Boolean),[art]);
+  // Действие книжного существа, у которого сменили только рисунок, остаётся книжным: мишка бьёт обоими ударами, дракон ходит в чужой ход.
+  const played = (id, name, edit) => {
+    const was = bestiary.creatures[id], record = buildMob(recipeOf(was),{ id, name:was.name }), act = record.acts.find(a => a.name === name);
+    const c = copy(buildMob(edit ? editAct(recipeOf(was),act.id,{ art }) : recipeOf(was),face));
+    return customTemplate(book,"a",c,{ template:book.creatures.get("creature:" + id), record });
+  };
+  const bear = played("brown-bear","Когти",true), before = played("brown-bear","Когти");
+  const claws = bear.card.actions.find(s => s.id === "custom/a/act/claws").variants[0].parts, printed = before.card.actions.find(s => s.name === "Когти")
+    .variants.filter(v => v.of.some(x => x.id === "brown-bear")).flatMap(v => v.parts);
+  assert.deepEqual(claws,printed.map(p => ({ ...p, art })));
+  assert.ok(bear.parts.find(p => p.name === "Мультиатака").do.some(s => s.what.some(x => x.id === "custom/a/act/claws")));
+  const dragon = played("adult-red-dragon","Атака хвостом",true);
+  assert.deepEqual(dragon.card.legendary.parts.filter(p => p.art).map(p => [p.name,p.art]),[["Атака хвостом",art]]);
+  assert.equal(dragon.card.legendary.parts.length,played("adult-red-dragon","Атака хвостом").card.legendary.parts.length);
 });
 
 test("У неперенесённого действия остаётся название для мастера", () => {

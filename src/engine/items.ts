@@ -24,15 +24,24 @@ function supplies(f: Frame, m: Material, who: Id, count: number) {
       i.ref === ref(w) || i.id === w.id || linked(i)) : linked(i));
   return u.items.filter(fits);
 }
-/** До выбора целей достаточно проверить нижнюю границу цены. Целевые
- * компоненты проверяются при исполнении, когда уже известен носитель. */
-export function canSupply(f: Frame): boolean {
-  const m=f.spell?.material;
-  if (!m || f.noMaterials || !f.r.actor(f.by).inventoryKnown) return true;
-  const enough = (v:Material):boolean =>
-    (!v.worn || v.worn.some(w=>w.id==="me") ? supplies(f,v,f.by,v.count==="targets" ? 1 : v.count ?? 1).length>0 : true)
-    && (v.also?.every(enough) ?? true);
-  return enough(m);
+/** Что положить за это заклинание. Многоразовое умение иногда разрешает не доставать. */
+function needed(f: Frame): Material[] {
+  if (!f.spell?.material || f.noMaterials || f.casting?.tweaks.some(t => t.noMaterials)) return [];
+  const via = f.casting?.magic?.via, skill = via && f.r.book.of("skill", via);
+  const reusable = skill && !("variants" in skill) && skill.parts[0]?.do?.some(d => d.do === "spell" && d.noReusableMaterials);
+  const all = (m: Material): Material[] => [...(reusable && !m.used ? [] : [m]), ...(m.also ?? []).flatMap(all)];
+  return all(f.spell.material);
+}
+const nothing = (m: Material) => m.gold && m.gold >= 1 ? "Нет компонента за " + m.gold + " зм" : "Нет материального компонента";
+/** Чего не хватит, словами. Опись неизвестна — спросят при исполнении.
+ * Пока цели не названы, считаем по одной и смотрим только на вещи заклинателя. */
+export function lacksComponent(f: Frame, ids?: readonly Id[]): string | undefined {
+  const { r, by } = f;
+  const short = needed(f).find(m => {
+    const holders = !m.worn ? [by] : ids?.length ? m.worn.map(w => role({ ...f, target: ids[0]! }, w)) : m.worn.some(w => w.id === "me") ? [by] : [];
+    return holders.some(id => r.has(id) && r.actor(id).inventoryKnown && !supplies(f, m, id, m.count === "targets" ? Math.max(1, ids?.length ?? 1) : m.count ?? 1).length);
+  });
+  return short && nothing(short);
 }
 
 function component(f: Frame, m: Material, who: Id, count: number) {
@@ -40,7 +49,7 @@ function component(f: Frame, m: Material, who: Id, count: number) {
   const u = r.actor(who);
   const suitable = supplies(f,m,who,count);
   if (u.inventoryKnown || suitable.length) {
-    requireThat(suitable.length, "Нет материального компонента");
+    requireThat(suitable.length, nothing(m));
     const [uid] = r.choose(by, "Материал", suitable.map(i => ({ id: i.id, name: i.name })));
     const item = suitable.find(i => i.id === uid)!;
     if (m.used) {
@@ -53,25 +62,15 @@ function component(f: Frame, m: Material, who: Id, count: number) {
   } else {
     // Лист с неучтёнными вещами. Цена подтверждается игроком, золотом материал не заменяем.
     const name = (m.used ? "Потратить" : "Материал") + (m.gold ? " · " + m.gold + " зм" : "") + (count === 1 ? "" : " × " + count);
-    requireThat(r.choose(who, spell!.name, [{ id: "has", name }], { min: 0 })[0], "Нет материального компонента");
+    requireThat(r.choose(who, spell!.name, [{ id: "has", name }], { min: 0 })[0], nothing(m));
   }
 }
 export function materials(f: Frame, ids: Id[]) {
-  if (!f.spell?.material || f.casting?.tweaks.some(t => t.noMaterials)) return;
-  const via = f.casting?.magic?.via;
-  const skill = via && f.r.book.of("skill",via);
-  const reusable = skill && !("variants" in skill) && skill.parts[0]?.do?.some(d=>d.do==="spell" && d.noReusableMaterials);
-  const pay = (m: Material) => {
-    if (reusable && !m.used) {
-      for (const extra of m.also ?? []) pay(extra);
-      return;
-    }
+  for (const m of needed(f)) {
     const n = m.count === "targets" ? ids.length : m.count ?? 1;
     if (m.worn) for (const w of m.worn) component(f, m, role(f, w), n);
     else component(f, m, f.by, n);
-    for (const extra of m.also ?? []) pay(extra);
-  };
-  pay(f.spell.material);
+  }
 }
 type Treatment = Extract<Step, {do:"item"}>;
 function combustible(f: Frame, a: Actor) {

@@ -2,6 +2,9 @@ import { beastMasterExceptionalTraining, beastMasterRangersCompanion } from "../
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ref } from "../dist/engine/book.js";
+import { resolve } from "../dist/engine/battle.js";
+import { controllerOf } from "../dist/engine/bodies.js";
+import { monster } from "../dist/engine/library.js";
 import { cards, forecast } from "../dist/engine/forecast.js";
 import { normalizeRoll, Run, validAnswer } from "../dist/engine/runtime.js";
 import { openWorld, redact } from "../dist/engine/public.js";
@@ -13,7 +16,7 @@ import { abilities, conditions, props, skills, stats } from "../dist/skills/kit/
 import { edges, roll } from "../dist/engine/checks.js";
 import { seed } from "../dist/engine/frame.js";
 import { itemRules } from "../dist/skills/items.js";
-import { active, attack, blade, blocked, cast, game, hero, hp, npc, play } from "./engine-trial.js";
+import { active, attack, blade, blocked, book, cast, game, hero, hp, npc, play } from "./engine-trial.js";
 
 test("Прицел называет укрытие цели, а её КД не называет (PHB 196)", () => {
   const behind = cover => { const w = game(hero("a", 0), npc("b", 1, { hp: 174 })); w.map = { ...w.map, cover: () => cover }; return forecast(openWorld(w, ["a"], ["b"]), attack()).targets; };
@@ -253,4 +256,101 @@ test("Приказ зверю без зверя говорит, что его н
   const w = game(hero("a", 0, { build: { classes: { ranger: 9 } }, known: [ref(beastMasterRangersCompanion), ref(beastMasterExceptionalTraining)] }), npc("b", 1));
   const orders = cards(w, "a").filter(c => c.name === beastMasterRangersCompanion.name || c.name === beastMasterExceptionalTraining.name);
   assert.deepEqual(orders.map(c => c.reason), Array(4).fill("Нет на поле"));
+});
+
+// PHB 2014, с. 215: цель умерла не больше минуты назад, алмаз за 300 зм тратится. Без него заклинание не сотворить (с. 203).
+test("Возрождение: прогноз и исполнение говорят одно и то же — про живого, лежащего, мёртвого и алмаз", () => {
+  const diamond = { id: "gem", name: "Алмаз", count: 1, kind: "item", gold: 300, materials: ["spell:revivify"] };
+  const body = { living: {}, dying: { hp: 0, maxHp: 20 }, dead: { hp: 0, maxHp: 20, dead: true, diedAt: 0 } };
+  for (const [state, more] of Object.entries(body)) for (const items of [[], [diamond]]) {
+    const w = game(hero("a", 0, { side: "party", inventoryKnown: true, items, known: ["spell:revivify"], slots: { 3: 1 }, slotMax: { 3: 1 }, casting: "wis" }), hero("c", 1, { side: "party", ...more }), npc("b", 3));
+    const legal = state === "dead" && items.length > 0, say = state + ", алмазов " + items.length;
+    for (const seen of [w, openWorld(w, ["a"], ["b", "c"])]) {
+      const card = cards(seen, "a").find(c => c.art === "revivify");
+      assert.equal(card.reason, items.length ? undefined : "Нет компонента за 300 зм", say);
+      if (items.length) assert.deepEqual(card.aim.targets, state === "dead" ? ["c"] : [], say);
+      const aimed = { ...card.command, targets: ["c"] };
+      assert.equal(forecast(seen, aimed).legal, legal, say);
+    }
+    const now = { type: "use", actor: "a", skill: "spell:revivify", part: 0, slot: 3, targets: ["c"] };
+    if (legal) { play(w, now, [["yes"]]); assert.deepEqual([hp(w, "c"), w.state.actors.a.items, w.state.actors.a.slots[3]], [1, [], 0]); }
+    else assert.equal(blocked(w, now), items.length ? "Недоступная цель" : "Нет компонента за 300 зм", say);
+  }
+});
+
+// PHB 2014, с. 93 места появления зверя не называет. Стоя в тесном кругу, следопыт всё равно должен суметь ответить «куда».
+test("Завести зверя в тесноте: место предлагают дальше, на занятое стол отвечает отказом, а вопрос остаётся", () => {
+  const crowd = [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => [x, y])).filter(([x, y]) => x || y);
+  const ask = around => {
+    const w = game(hero("a", 5, { side: "party", position: { x: 5, y: 5 }, build: { classes: { ranger: 9 } }, known: [ref(beastMasterRangersCompanion)], level: 9 }),
+      ...around.map(([x, y], i) => npc("n" + i, 0, { side: "party", position: { x: 5 + x, y: 5 + y } })));
+    w.state.clock = { ...w.state.clock, current: "", order: [] };
+    const cmd = { type: "use", actor: "a", skill: ref(beastMasterRangersCompanion), part: 0, outside: true }, answers = {};
+    for (let n = 0; n < 9; n++) {
+      const got = resolve(w, cmd, answers);
+      assert.equal(got.kind, "ask", got.reason);
+      const [q] = got.questions;
+      if (q.kind === "point") return { range: q.range, at: p => resolve(w, cmd, { ...answers, [q.key]: p }) };
+      answers[q.key] = [(q.options.find(o => o.name === "Волк") ?? q.options[0]).id];
+    }
+  };
+  const free = ask([]), tight = ask(crowd);
+  assert.deepEqual([free.range, tight.range], [5, 10]);
+  assert.equal(tight.at({ x: 5, y: 6 }).code, "blocked");
+  assert.equal(tight.at({ x: 5, y: 7 }).kind, "done");
+});
+
+// PHB 2014, с. 224: называют тех, кого духи не тронут.
+test("«Духовные стражи» спрашивают, кого не задеть, а не кого бить", () => {
+  const w = game(hero("a", 0, { side: "party", known: ["spell:spirit-guardians"], slots: { 3: 1 }, slotMax: { 3: 1 }, casting: "wis" }), hero("c", 1, { side: "party" }), npc("b", 3));
+  const { path } = play(w, { type: "use", actor: "a", skill: "spell:spirit-guardians", part: 0, slot: 3 }, (q) => q.kind === "target" ? ["c"] : [q.options[0].id]);
+  assert.equal(path.find(q => q.kind === "target").title, "Кого не задеть");
+});
+
+// PHB 2014, с. 93. Зверь ходит на инициативе следопыта. Сам по себе он действует, когда следопыт недееспособен или его нет, и это видно без вопроса.
+test("Бой со зверем следопыта начинается без вопросов мастеру. Следопыт упал: зверя ведёт мастер", () => {
+  const w = game(hero("a", 5, { side: "party", position: { x: 5, y: 5 }, build: { classes: { ranger: 9 } }, known: [ref(beastMasterRangersCompanion)], level: 9 }), npc("b", 9, { side: "foe" }));
+  w.state.clock = { ...w.state.clock, current: "", order: [] };
+  play(w, { type: "use", actor: "a", skill: ref(beastMasterRangersCompanion), part: 0, outside: true }, q => q.kind === "point" ? { x: 5, y: 6 } : [(q.options.find(o => o.name === "Волк") ?? q.options[0]).id]);
+  const pet = w.state.active.find(a => a.kind === "being").bearer, driver = () => controllerOf(w, pet);
+  w.state.clock.order = ["a", "b", pet];
+  play(w, { type: "start", actor: "a" });
+  assert.deepEqual(w.state.clock.order, ["a", pet, "b"]);
+  assert.equal(driver(), "a");
+  play(w, { type: "manual", actor: "a", change: { op: "apply", ref: ref(conditions.unconscious) } });
+  assert.equal(driver(), undefined);
+});
+
+// TCE RU, с. 36: бонусным действием приказывают духу. Приказ без названной цели достаётся своему призванному.
+test("Приказ духу дикого огня: прогноз разрешает, и стол его принимает", () => {
+  const w = game(hero("a", 0, { side: "party", known: ["skill:wildfire-summon-wildfire-spirit"], level: 9, build: { classes: { druid: 9 } }, stock: { "pool:wild-shapes": { used: 0, max: 2 } }, casting: "wis" }), npc("b", 9, { side: "foe" }));
+  w.state.clock.order = ["a", "b"];
+  const card = part => cards(w, "a").find(c => c.part === part).command;
+  play(w, { ...card("Призвать духа"), point: { x: 3, y: 1 } });
+  const pet = w.state.active.find(a => a.kind === "being").bearer;
+  assert.equal(forecast(w, card("Приказ")).legal, true);
+  play(w, card("Приказ"));
+  play(w, { type: "next", actor: "a" });
+  assert.deepEqual([w.state.clock.current, w.state.actors[pet].turn.action], [pet, 1]);
+  assert.ok(cards(w, pet).some(c => c.part === "Огненное семя" && !c.reason));
+});
+
+// MM 2014, с. 243: рубящее желе не ранит, а делит на двое: хиты пополам, размер на один меньше.
+test("Охристое желе делится и в тесном ходу: двое на его же месте, вопроса «куда» нет", () => {
+  for (const [size, wide] of [["large", 2], ["medium", 2]]) {
+    const jelly = monster(book.creatures.get("creature:ochre-jelly"), "j", "foe", { x: 5, y: 4 });
+    jelly.size = size;
+    const w = game(hero("a", 0, { side: "party", position: { x: 4, y: 4 } }), jelly);
+    // Ход шириной в две клетки: выше и ниже камень.
+    w.map = { ...w.map, walkable: p => p.y >= 4 && p.y < 4 + wide };
+    w.state.clock.order = ["a", "j"];
+    const { path } = play(w, { type: "manual", actor: "j", change: { op: "damage", n: 6, damageType: "slashing" } }, q => q.kind === "reaction" ? [q.options[0].id] : q.kind === "roll" ? 10 : assert.fail(q.title));
+    assert.equal(path.filter(q => q.kind === "reaction").length, 1);
+    assert.ok(!w.state.actors.j && !w.state.clock.order.includes("j"), "Прежнее желе ушло с поля и из очереди");
+    const young = Object.values(w.state.actors).filter(u => u.id !== "a");
+    assert.deepEqual([...w.state.clock.order].sort(), ["a", ...young.map(u => u.id)].sort());
+    assert.deepEqual(young.map(u => [u.size, u.hp]), Array(2).fill([size === "large" ? "medium" : "small", 22]), size);
+    assert.equal(new Set(young.map(u => u.position.x + ":" + u.position.y)).size, 2);
+    assert.ok(young.every(u => u.position.y >= 4 && u.position.y < 6));
+  }
 });

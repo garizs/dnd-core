@@ -84,10 +84,16 @@ export declare class Run implements World {
     /** Скрытое наложение относится к своему срабатыванию. Реакция другой
      * фигуры на этот урон и собственный ответ игрока имеют свою видимость. */
     visibility<T>(hidden: boolean, run: () => T): T;
+    private traits;
+    private inTrait;
+    /** Всё, что сказано за время срабатывания, помечено одним номером. Вопрос посреди него метку не снимает. */
+    trait(run: () => void): void;
     /** Удаление фигур редактором не открывает вопросов боя. */
     editing: boolean;
     readonly used: Set<string>;
     readonly guard: Set<unknown>;
+    /** Мастер закончил бой: последствия конца хода случаются, а отвечать на него уже незачем. */
+    closing: boolean;
     /** Поправки, выданные только на время вложенного действия (приём даёт ответному удару кость). */
     readonly borrowed: {
         who: Id;
@@ -129,12 +135,13 @@ export declare class Run implements World {
     die(who: Id, sides: number, purpose: DieUse, title: string): number;
     choose(who: Id, title: string, options: Alternative[], opts?: Pick<Question, "attacker" | "strike"> & {
         knockout?: Id;
+        target?: Id;
         kind?: "target" | "choose" | "reaction";
         min?: number;
         max?: number;
         repeat?: boolean;
         source?: Ref;
     }): string[];
-    point(who: Id, title: string, from: Point, range?: number): Point;
+    point(who: Id, title: string, from: Point, range?: number, width?: number): Point;
 }
 export {};

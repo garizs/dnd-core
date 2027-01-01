@@ -255,7 +255,8 @@ export function take(f: Frame, hit: Hit, fatal = false) {
     loss -= applied;
     r.notices.push({ kind: "damage", actor: who, ...noticeTarget(f), ...noticeSite(f), amount, damageType, ...(!u.noHp && !u.external && { absorbed, applied }) });
   }
-  if (!hurt) return;
+  const taken = () => { if (r.has(id) && !u.dead) fire(r, "taken", who, id, via(f, { n: hurt, hit, cause: who })); };
+  if (!hurt) return taken();
   u.turn.hurt += hurt;
   for (const [damageType, amount] of Object.entries(dealt)) mark(r, "damage", who, id, damageType, amount);
   const received = { ...hit, pieces:hit.pieces.filter(p => dealt[p.type]) };
@@ -273,6 +274,7 @@ export function take(f: Frame, hit: Hit, fatal = false) {
   // PHB 197. Лежащего на нуле убивает удар не меньше его максимума. Меряют весь полученный урон, вместе с временными хитами.
   if (!u.noHp && u.hp === 0) zero(f, was ? Math.max(0, -hp) : hurt, was, fatal, context);
   if (r.has(id) && u.focus) keepFocus(f, id, hurt);
+  taken();
 }
 
 /** PHB 2014, с. 203. Урон или сильная помеха извне. */

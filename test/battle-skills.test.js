@@ -2,7 +2,7 @@
 // её исполняет любая запись с тем же словом языка.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cards, kit, rollDice, value } from "../tools/battle/core.mjs";
+import { at, cards, forecast as forecastOf, kit, rollDice, value } from "../tools/battle/core.mjs";
 import { act, arm, bow, card, check, crit, dice, field, foe, great, hero, hit, hurt, mob, only, pass, rapier, saved, sword, until, use } from "./battle-hero.mjs";
 
 const { stats }=kit;
@@ -278,6 +278,69 @@ test("Удар уводят в другую цель: тот же бросок �
   const w=field(hero("a",0,"fighter",7,{sub:"arcane-archer",arms:[{...bow,id:"longbow"}]}),foe("z",5),foe("b",6,{ac:14}));
   const r=hit(w,"a","z","longbow",q=>q.kind==="roll" && q.purpose==="attack"?[shot++?9:2]:q.kind==="target"?["b"]:only("Странствующая стрела")(q));
   assert.deepEqual([hurt(r,"z"),hurt(r,"b")>0],[0,true]);
+});
+
+test("Замок и ловушку вскрывают воровскими инструментами: Ловкость с мастерством, сложность называет мастер (PHB 97, 98, 154)",()=>{
+  const tools={id:"tools",ref:"tool:thieves-tools",kind:"tool",name:"Воровские инструменты",count:1};
+  for(const [sub,skill,name,aim,spells] of [
+    ["thief","skill:fast-hands","Замок или ловушка",{},[]],
+    ["arcane-trickster","skill:arcane-trickster-mage-hand-legerdemain","Рука вскрывает, быстро",{point:at(5)},["mage-hand"]],
+  ]) {
+    const rogue=items=>{
+      const w=field(hero("a",0,"rogue",5,{sub,spells,items}),foe("b",9));
+      if(spells.length) act(w,{...cards(w,"a").find(c=>c.command.skill==="spell:mage-hand" && !c.part?.includes("Упр")).command,point:at(5)});
+      if(spells.length) { pass(w,undefined,false); pass(w,undefined,false); }
+      return w;
+    };
+    const find=w=>cards(w,"a").find(c=>c.command.skill===skill && c.part===name);
+    if(spells.length) {
+      // До инициативы цены нет, а чем «быстро» отличается, карточка помнит. В бою это говорит сама цена.
+      const fight=rogue([tools]), {state}=fight, calm={...fight,state:{...state,clock:{...state.clock,order:[],current:""}}};
+      const paces=w=>cards(w,"a").filter(c=>c.command.skill===skill && c.part.startsWith("Рука вскрывает")).map(c=>[c.part,c.time,c.costs.map(x=>x.kind).join()]);
+      assert.deepEqual(paces(calm),[["Рука вскрывает","action",""],[name,"bonus",""]]);
+      assert.deepEqual(paces(fight),[["Рука вскрывает",undefined,"action"],[name,undefined,"bonus"]]);
+    }
+    assert.match(find(rogue([])).reason,/Воровские инструменты/,name);
+    const w=rogue([tools]), c=find(w);
+    assert.equal(c.reason,undefined,name);
+    const r=act(w,{...c.command,...aim},q=>q.kind==="number"?15:q.purpose==="check"?[15]:undefined);
+    const roll=r.asked.find(q=>q.kind==="roll");
+    // Ловкость 14 и мастерство 3 на пятом уровне.
+    assert.deepEqual([roll.purpose,roll.plan.groups.reduce((s,g)=>s+(g.flat??0),0),r.asked.find(q=>q.kind==="number")?.who],["check",5,"gm"],name);
+    assert.ok(r.notices.some(n=>n.kind==="tell"),name);
+  }
+});
+
+test("Ответ на конец чужого хода называет того, кто его закончил, а не того, кому мастер отдал следующий (TCE 44)",()=>{
+  const rune={id:"rune",ref:"item:rune-stone-item",kind:"item",name:"Руна",count:1};
+  for(const way of ["next","start"]) {
+    const w=field(foe("b",1),foe("c",2),hero("a",0,"fighter",3,{sub:"rune-knight",selected:["rune-stone"],items:[rune]}));
+    const {asked}=act(w,way==="next"?{type:"next",actor:"b"}:{type:"start",actor:"c",existing:true});
+    assert.deepEqual(asked.filter(q=>q.title==="Каменная руна").map(q=>[q.who,q.attacker]),[["a","b"]],way);
+  }
+});
+
+test("Сработавшее на смене хода помечено отдельно: у каждого свой хозяин и своё название",()=>{
+  const w=field(hero("a",0,"fighter",3),mob("b","troll",3)), ref="effect:mob:regeneration-blocked";
+  w.state.actors.b.hp=40;
+  w.state.active.push({kind:"effect",key:"hold",ref,origin:ref,cast:"hold",source:"b",bearer:"a",expiry:[],slot:0,stacks:1,created:0,choices:{},retry:{ability:"str",dc:30,edge:"end"}});
+  until(w,"a");
+  const {notices}=act(w,{type:"next",actor:"a"});
+  const named=notices.filter(n=>n.kind==="use").map(n=>[n.trait,n.actor,n.name]);
+  assert.deepEqual(named,[[1,"a","Регенерация подавлена"],[2,"b","Регенерация"]]);
+  assert.deepEqual(notices.filter(n=>["save","heal","turn"].includes(n.kind)).map(n=>[n.trait,n.kind]),[[1,"save"],[undefined,"turn"],[2,"heal"]]);
+});
+
+test("Место призыва: прицел знает, сколько клеток займёт скакун и кто из них там поместится (PHB 191, 260)",()=>{
+  const w=field(hero("a",0,"paladin",9,{spells:["find-steed","summon-beast"]}),foe("b",3));
+  w.state.clock.order=[]; w.state.clock.current="";
+  const list=cards(w,"a","scene"), steed=list.find(c=>c.art==="find-steed" && !c.reason), at=(x,y)=>forecastOf(w,{...steed.command,point:{x,y}});
+  assert.equal(steed.aim.width,2);
+  // Вплотную к врагу встанет только мастиф или пони, на самого врага не встанет никто.
+  assert.deepEqual([at(1,1),at(2,0),at(3,0)].map(f=>[f.legal,f.width,f.reason]),[[true,2,undefined],[true,1,undefined],[false,undefined,"Место занято"]]);
+  const horse=q=>q.options?.find(o=>o.name==="Боевой конь")?.id;
+  act(w,{...steed.command,point:{x:1,y:1}},q=>horse(q) && [horse(q)]);
+  assert.ok(Object.values(w.state.actors).some(u=>u.size==="large" && u.position.x===1 && u.position.y===1));
 });
 
 test("Запас от чужого события достаётся хозяину умения: защита волшебника и её проекция (PHB 117)",()=>{

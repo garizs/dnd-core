@@ -8,9 +8,12 @@ import { matches, picked, picks, role, selected } from "./frame.js";
 import { amount, levels, sizeIndex } from "./numbers.js";
 import { barrier, crossesZone, sweptCells } from "./barriers.js";
 import { nearArea } from "./arena.js";
-import { aloft, apart, planeOf, together, banned, canSee, center, inPlainSight, inside, bathed, liveOn, mods, pointDistance, tunes, widthOf } from "./sources.js";
+import { aloft, apart, planeOf, together, banned, canSee, center, inPlainSight, inside, bathed, liveOn, mods, pointDistance, sizeOf, tunes, wide } from "./sources.js";
 import { allowance, numeric, statSpeed } from "./value.js";
 import { never, own } from "./world.js";
+/** Это о чужом видно без его листа: жив ли, лежит ли, когда умер. */
+export const evident = (c) => c.if === "dead" || c.if === "diedWithin" || c.if === "hp" && (c.at === "zero" || c.at === "dying" || c.at === "positive") ||
+    c.if === "not" && evident(c.of) || (c.if === "any" || c.if === "all") && c.of.every(evident);
 export const testAll = (f, list) => !list || list.every(c => condition(f, c));
 const one = (f, x) => x.kind === "choice" && "from" in x ? selected(f, x)?.id : x.id;
 export const holds = (f, i, what) => !what.length || what.some(t => {
@@ -169,9 +172,11 @@ function evaluate(f, c) {
             const kin = u.species && r.book.creatures.get(u.species)?.kin;
             return c.of.some(t => u.species === ref(t) || kin === ref(t));
         }
-        case "size": return compare(sizeIndex(u.size), c.min?.step, c.max?.step);
-        case "sizeVs": return sizeIndex(u.size) <= sizeIndex(r.actor(who(c.than)).size) + c.over;
+        case "size": return compare(sizeIndex(sizeOf(r, u)), c.min?.step, c.max?.step);
+        case "sizeVs": return sizeIndex(sizeOf(r, u)) <= sizeIndex(sizeOf(r, r.actor(who(c.than)))) + c.over;
         case "hp": {
+            if (u.looks && evident(c))
+                return c.at === "positive" ? u.looks === "up" : c.at === "zero" ? u.looks !== "up" : u.looks === "down" && !u.dead;
             const hp = u.hp, max = numeric(r, stats.maxHp, id, e);
             switch (c.at) {
                 case "full": return hp >= max;
@@ -302,7 +307,7 @@ function evaluate(f, c) {
         case "placed": return !!zoneOf(f, c.zone);
         case "nearZone": {
             const a = zoneOf(f, c.zone);
-            return !!a && planeOf(r, id) === "material" && nearArea(a.area, center(r, a), n(c.feet), u.position, widthOf(u.size), r.map.distance);
+            return !!a && planeOf(r, id) === "material" && nearArea(a.area, center(r, a), n(c.feet), u.position, wide(r, u), r.map.distance);
         }
         case "concentrating": return !!u.focus && (!c.is || r.state.active.some(a => a.focus === u.focus && spellMatches(f, r.book.of("spell", a.origin), c.is, a.slot)));
         case "mode": return c.is === "advantage" ? !!rec?.adv && !rec.dis || !!f.entry && tunes(f, f.entry).some(t => t.drop === "advantage") : c.is === "disadvantage" ? !!rec?.dis && !rec.adv : !rec?.dis || rec.adv;
@@ -380,16 +385,6 @@ function evaluate(f, c) {
             return !!start && !!end && crossesZone(r, a, start, end);
         }
         case "noFreeSpace": return !nearby(r, u.position, n(c.n), p => r.map.walkable(p, id) && !r.actors().some(a => r.map.distance(a.position, p) === 0));
-        case "fits": {
-            const steps = Math.max(1, c.size.step - 1);
-            for (let i = 0; i < steps; ++i)
-                for (let j = 0; j < steps; ++j) {
-                    const p = { ...u.position, x: u.position.x + i, y: u.position.y + j };
-                    if (!r.map.walkable(p, id) || r.actors().some(a => a.id !== id && distTo(a, p)))
-                        return false;
-                }
-            return true;
-        }
         case "cornered": return !nearby(r, u.position, 5, p => r.map.distance(u.position, p) > 0 &&
             r.map.walkable(p, id) && !r.actors().some(a => distTo(a, p)));
         case "covered": {
@@ -522,10 +517,10 @@ function evaluate(f, c) {
         case "duringRest": return e?.at === "longRest" || e?.at === "shortRest";
         case "fullTerm": return e?.at === "time" || e?.at === "ending" && (e.n === 0 || !!e.active?.expiry.some(t => t.rounds !== undefined && t.rounds <= 0));
         case "room": {
-            const capacity = c.capacity[u.size];
+            const capacity = c.capacity[sizeOf(r, u)];
             if (!capacity)
                 return false;
-            const taken = r.state.active.filter(a => a.source === f.owner && a.bearer !== id && a.ref === (c.what === "this" ? f.live?.ref : ref(c.what))).reduce((s, a) => s + 1 / (c.capacity[r.actor(a.bearer).size] ?? 1), 0);
+            const taken = r.state.active.filter(a => a.source === f.owner && a.bearer !== id && a.ref === (c.what === "this" ? f.live?.ref : ref(c.what))).reduce((s, a) => s + 1 / (c.capacity[sizeOf(r, r.actor(a.bearer))] ?? 1), 0);
             return taken + 1 / capacity <= 1;
         }
         case "tempHpFrom":

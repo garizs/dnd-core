@@ -2,7 +2,7 @@ import { acts, always, auto, reaction, roles, type Choice, type Spell, type Spel
 import { ref, same } from "./book.js";
 import { spellMatches, testAll } from "./conditions.js";
 import { frame, picks, role, selected, unitSource, type Frame, type Source } from "./frame.js";
-import { canSupply } from "./items.js";
+import { lacksComponent } from "./items.js";
 import { triggers } from "./events.js";
 import { amount } from "./numbers.js";
 import { isTime, outsideOnly, pickPrice, prices, seriesLeft } from "./price.js";
@@ -154,7 +154,7 @@ function offersOf(f: Frame, d: Repeat, who: Id, ids?: Id[]): Frame[] {
         a.target = ids[0]!;
         a.part = { ...a.part, at: { a: "role", who: roles.target } };
       }
-      if (!canSupply(a)) return false;
+      if (lacksComponent(a)) return false;
       for (const choice of [...a.spell.choose ?? [], ...a.part?.choose ?? []]) {
         const set = d.picks?.filter(p => choice.from.some(o => same(o, p)));
         if (set?.length) a.picks[ref(choice)] = set.map(ref);

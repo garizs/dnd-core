@@ -2,7 +2,7 @@ import { abilities, sizes, stats, skills, type Class, type Known, type Num, type
 import { ref } from "./book.js";
 import { ability, matches, numbers, role, type Frame } from "./frame.js";
 import { testAll } from "./conditions.js";
-import { mods, tunes, widthOf } from "./sources.js";
+import { mods, sizeOf, tunes, wide } from "./sources.js";
 import { numeric, statSpeed } from "./value.js";
 import type { Run } from "./runtime.js";
 import { never, own, type Actor, type Id } from "./world.js";
@@ -169,8 +169,8 @@ function known(f: Frame, what: Known, id: Id): number {
     case "missingHp": return Math.max(0, val(stats.maxHp) - u.hp);
     case "ac": return val(stats.ac);
     case "speed": return val(statSpeed("walk"));
-    case "size": return sizeIndex(u.size);
-    case "sizeFeet": return f.live?.kind === "zone" ? f.live.area.size : widthOf(u.size) * 5;
+    case "size": return sizeIndex(sizeOf(r, u));
+    case "sizeFeet": return f.live?.kind === "zone" ? f.live.area.size : wide(r, u) * 5;
     case "cr": return u.cr ?? u.level;
     case "slotLevel": return e?.casting?.slot ?? e?.slot ?? f.slot;
     case "spellDc": return val(stats.spellDc);

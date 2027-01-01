@@ -176,6 +176,11 @@ const rows = markup => [...markup.matchAll(/class="tb-row" data-part="(\w+)"/g)]
 
 test("сборка: строки зависят от того, куда и как", () => {
   assert.deepEqual(rows(composer()), ["price", "aim", "check", "damage", "status"]);
+  // Больше запись не хранит: кнопка гаснет и говорит почему.
+  const adding = parts => tag(composer({ mostParts: 3, parts: Array.from({ length: parts }, (_, i) => ({ ...act.parts[0], id: "p" + i })) }), "add");
+  assert.doesNotMatch(adding(2), /aria-disabled/);
+  assert.match(adding(3), /aria-disabled="true"/);
+  assert.match(adding(3), /Больше 3 частей не помещается/);
   assert.deepEqual(rows(composer({ shape: "self" })), ["price", "aim", "status"]);
   assert.deepEqual(rows(composer({ manual: "Толкает" })).at(-1), "manual");
   // Поле ввода есть и у дальности в соседней строке. Здесь проверяем только строку броска.
@@ -257,6 +262,8 @@ test("панель: мультиатака у действий, больше, ч
 test("проба и опасность", () => {
   assert.doesNotMatch(html(h(TrialRoll, { onRoll: nothing })), /tb-trial-roll/);
   const result = { id: "r1", d20: [{ d: 20, v: 20 }], total: 25, dice: [{ d: 4, v: 3, type: "piercing" }, { d: 6, v: 5, type: "necrotic" }], sums: [{ amount: 6, type: "piercing" }, { amount: 5, type: "necrotic" }] };
+  const cured = html(h(TrialRoll, { result: { id: "h", dice: [{ d: 8, v: 5, type: "healing" }], sums: [{ amount: 5, kind: "heal" }, { amount: 7, kind: "temp" }] }, onRoll: nothing }));
+  for (const word of ["Лечение: 5", "Временные хиты: 7"]) assert.ok(cured.includes(word), word);
   const roll = html(h(TrialRoll, { result, onRoll: nothing }));
   assert.equal(count(roll, /data-mechanic="rolled-die"/g), 3);
   assert.match(roll, /data-state="landed"/);

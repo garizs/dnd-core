@@ -273,7 +273,7 @@ export interface ActDraft {
   /** Of a shot: past the usual distance the attack has disadvantage. 0 is none. */
   long?: NumberView; width?: NumberView; /** How many targets. */ count?: NumberView;
   check: { kind: "attack" | "save" | "auto"; mode?: "melee" | "ranged"; number: NumberView; /** Ability of the creature. */ own: string; /** Saving throw of the target. */ versus: string; half: boolean };
-  parts: readonly DamageDraft[];
+  parts: readonly DamageDraft[]; /** More parts of damage the record does not hold. */ mostParts?: number;
   status: { id: string; /** Saving throw against the condition. undefined: the act has one of its own already. */ resist?: string | null;
     dc?: number | NumberView; /** Ability of the creature behind that number. */ own?: string; /** undefined: it has no term to choose. */ term?: string } | null;
   /** Average damage, a ready phrase. */
@@ -384,7 +384,7 @@ function Composer({ act, abilities, conditions, terms, arts, onChange, onCopy, o
 
     {!self && <Row part="damage" sign="dice" label={say.damage} dim={!parts.length}>
       {parts.map((part, i) => <Damage key={part.id} part={part} label={say.damagePart(i + 1)} onChange={change => patch(part.id, change)} onRemove={() => onChange({ parts: parts.filter(({ id }) => id !== part.id) })}/>)}
-      <ToolButton className="tb-add" data-part="add" sign="plus" signSize={18} hint={say.addDamage} onClick={addDamage}/>
+      <ToolButton className="tb-add" data-part="add" sign="plus" signSize={18} hint={say.addDamage} blocked={act.mostParts !== undefined && parts.length >= act.mostParts ? say.fullDamage(act.mostParts) : undefined} onClick={addDamage}/>
       {act.mean && <span className="tb-compose-mean" data-part="mean" data-hint={say.mean} role="img" aria-label={say.mean + " " + act.mean}>{act.mean}</span>}
     </Row>}
 
@@ -426,7 +426,7 @@ export function ActComposer({ act, abilities, conditions, terms, arts, onChange,
 
 // ── Trial and danger ──
 
-type Trial = { id: string; d20?: readonly DieFace[]; total?: number; dice: readonly (DieFace & { type?: string })[]; sums: readonly { amount: number; type?: string }[] };
+type Trial = { id: string; d20?: readonly DieFace[]; total?: number; dice: readonly (DieFace & { type?: string })[]; sums: readonly { amount: number; type?: string; kind?: "heal" | "temp" }[] };
 
 /** Lives as long as one roll. DiceRow rolls again on every new array, so the faces are kept. */
 function Rolled({ result, animate }: { result: Trial; animate: boolean }) {
@@ -439,8 +439,8 @@ function Rolled({ result, animate }: { result: Trial; animate: boolean }) {
     {!!d20.length && <span className="tb-trial-check"><DiceRow faces={d20} animate={animate} crit={face === 20} fumble={face === 1} onLanded={landed}/>
       {rolling <= 0 && result.total !== undefined && <b data-part="total">{result.total}</b>}</span>}
     {!!dice.length && <DiceRow faces={dice} animate={animate} tones={dice.map(({ type }) => type)} onLanded={landed}/>}
-    <span className="tb-trial-sums" role="status">{rolling <= 0 && result.sums.map(({ amount, type }, i) =>
-      <b key={i} role="img" aria-label={say.sum(amount, type && words.damage(type))} data-hint={type && words.damage(type)} style={{ color: type && damageColor(type) }}>{amount}{type && <Art art={damageArt + type} size={19}/>}</b>)}</span>
+    <span className="tb-trial-sums" role="status">{rolling <= 0 && result.sums.map(({ amount, type, kind }, i) => { const word = kind ? kind === "heal" ? words.healing : words.temporary : type && words.damage(type);
+      return <b key={i} role="img" aria-label={say.sum(amount, word)} data-hint={word} style={{ color: kind ? "var(--mobile-positive)" : type && damageColor(type) }}>{amount}{kind ? <Sign id={kind} size={19}/> : type && <Art art={damageArt + type} size={19}/>}</b>; })}</span>
   </div>;
 }
 

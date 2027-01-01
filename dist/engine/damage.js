@@ -317,8 +317,10 @@ export function take(f, hit, fatal = false) {
         loss -= applied;
         r.notices.push({ kind: "damage", actor: who, ...noticeTarget(f), ...noticeSite(f), amount, damageType, ...(!u.noHp && !u.external && { absorbed, applied }) });
     }
+    const taken = () => { if (r.has(id) && !u.dead)
+        fire(r, "taken", who, id, via(f, { n: hurt, hit, cause: who })); };
     if (!hurt)
-        return;
+        return taken();
     u.turn.hurt += hurt;
     for (const [damageType, amount] of Object.entries(dealt))
         mark(r, "damage", who, id, damageType, amount);
@@ -341,6 +343,7 @@ export function take(f, hit, fatal = false) {
         zero(f, was ? Math.max(0, -hp) : hurt, was, fatal, context);
     if (r.has(id) && u.focus)
         keepFocus(f, id, hurt);
+    taken();
 }
 /** PHB 2014, с. 203. Урон или сильная помеха извне. */
 export const environmentalConcentration = 10;

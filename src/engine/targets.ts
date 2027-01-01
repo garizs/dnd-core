@@ -1,4 +1,5 @@
 import { forged, metalOf, wearsMetal } from "../data/armor.js";
+import { landing } from "./bodies.js";
 import { roles, sides, type At, type Choice, type Cond, type Range, type Role, type Shape, type Step, type Thing } from "../skills/kit/index.js";
 import { barrier } from "./barriers.js";
 import { weaponBlow } from "./use.js";
@@ -6,10 +7,10 @@ import { footprint, straight, validPoint } from "./arena.js";
 import { allowedSize } from "../geometry/areas.js";
 import { samePoint } from "../geometry/grid.js";
 import { ref, same } from "./book.js";
-import { spellMatches, testAll } from "./conditions.js";
+import { evident, spellMatches, testAll } from "./conditions.js";
 import { pack, matches, picks, role, type Frame } from "./frame.js";
 import { amount, sizeIndex } from "./numbers.js";
-import { apart, banned, together, canSee, sheltered, center, inside, pointDistance, tuning, widthOf, flownOver } from "./sources.js";
+import { apart, banned, together, canSee, sheltered, center, inside, pointDistance, sizeOf, tuning, wide, flownOver } from "./sources.js";
 import { placeCells } from "./sites.js";
 import { actor, never, own, type Actor, type Area, type Id, type Item, type Place, type Point } from "./world.js";
 import { requireThat, reject } from "./runtime.js";
@@ -297,7 +298,7 @@ function objectAllowed(f: Frame, u: Actor, a: Extract<At, { a: "object" }>) {
   if (a.minGold && (item?.gold ?? 0) < a.minGold) return false;
   const weight = item?.weight ?? u.weight ?? 0;
   if (a.minWeight !== undefined && weight < amount(f, a.minWeight) || a.maxWeight !== undefined && weight > amount(f, a.maxWeight)) return false;
-  if (a.maxSize !== undefined && widthOf(u.size) * 5 > amount(f, a.maxSize)) return false;
+  if (a.maxSize !== undefined && wide(f.r, u) * 5 > amount(f, a.maxSize)) return false;
   return (["empty", "open", "closed", "burning"] as const).every(k => !a[k] || !!u.flags?.includes(k));
 }
 function explicitDead(list: Extract<At, { a: "creature" }>["if"] = []): boolean {
@@ -354,20 +355,21 @@ export function candidates(f: Frame, a: At, point?: Point): Id[] {
         // PHB 256. Следующей цели достаточно оказаться в пределах
         // дальности от первой. Это не площадь покрытия её клетки кругом.
         const linked = f.part?.at?.a === "either" && a === f.part.at.next && shape?.s === "sphere";
-        if (point && (flownOver(r, shape!, id, u.position) || (linked ? apart(r, f.target, id) > shape!.size : !r.map.contains(shape!, point, u.position, widthOf(u.size))) ||
-          !a.through && shaded(u.position, widthOf(u.size)))) continue;
+        if (point && (flownOver(r, shape!, id, u.position) || (linked ? apart(r, f.target, id) > shape!.size : !r.map.contains(shape!, point, u.position, wide(r, u))) ||
+          !a.through && shaded(u.position, wide(r, u)))) continue;
         break;
       }
       default: never(a);
     }
-    if (u.unknown || (u.secretType && f.spell && u.side !== r.actor(f.by).side) || r.probe(() => testAll(scoped, a.if))) ids.push(id);
+    const known = u.unknown && u.looks ? a.if?.filter(evident) : undefined;
+    if (u.unknown ? !known?.length || r.probe(() => testAll(scoped, known)) : (u.secretType && f.spell && u.side !== r.actor(f.by).side) || r.probe(() => testAll(scoped, a.if))) ids.push(id);
   }
   if ((a.a === "creature" || a.a === "object") && a.nearest && ids.length > 1) {
     const min = Math.min(...ids.map(id => dTo(f, id, a.of)));
     return ids.filter(id => dTo(f, id, a.of) === min);
   }
   if ((a.a === "creature" || a.a === "object") && a.preferSmaller) {
-    const small = ids.filter(id => r.has(id) && sizeIndex(r.actor(id).size) < sizeIndex(r.actor(f.by).size));
+    const small = ids.filter(id => r.has(id) && sizeIndex(sizeOf(r, r.actor(id))) < sizeIndex(sizeOf(r, r.actor(f.by))));
     if (small.length) return small;
   }
   return ids;
@@ -400,19 +402,24 @@ function lookout(f: Frame, reach: Extract<At, { a: "point" }>["range"]) {
 const blinded = (f: Frame) => banned(f.r, f.by, "see", f.signal) || banned(f.r, f.by, "senses", f.signal);
 /** Перенос в видимое место свободного пути не требует: цель его — сам переносящийся (PHB 2014, с. 204). */
 export const leaps = (f: Frame, sees?: boolean) => !!sees && !!f.part?.do?.some(d => d.do === "move" && d.how === "teleport");
+/** Размер один у всех, кого сюда могут поставить. Разный станет известен только с выбором существа. */
+function oneWidth(f: Frame) {
+  const widths = new Set(landing(f));
+  return widths.size === 1 ? [...widths][0] : undefined;
+}
 export function pointFor(f: Frame, from: Point, radius: number, free?: boolean, sees?: boolean, supplied = f.aim.point, through = false, corner = false): Point {
-  const p = supplied ?? f.r.point(f.by, f.part?.name ?? "Место", from, Number.isFinite(radius) ? radius : undefined);
+  const p = supplied ?? f.r.point(f.by, f.part?.name ?? "Место", from, Number.isFinite(radius) ? radius : undefined, free ? oneWidth(f) : undefined);
   requireThat(validPoint(p) && Number.isSafeInteger(p.x) && Number.isSafeInteger(p.y) && f.r.map.distance(from, p) <= radius, "Место недоступно", "range");
   // Перекрестье на самой стене видно, если видна хоть одна клетка возле него.
   const spots = corner ? [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([x, y]) => ({ ...p, x: p.x + x!, y: p.y + y! })) : [p];
   requireThat(!sees || (!blinded(f) && spots.some(at => f.r.map.sees(from, at, f.by) && !barrier(f.r, "sight", f.by, from, at, f.signal))), "Места не видно", "unseen");
   // Перекрестье у стены достижимо, если до него есть путь хотя бы с одной её стороны.
   requireThat(through || (corner && f.r.map.crossing ? f.r.map.crossing(from, p) : f.r.map.cover(from, p) !== "total"), "Место за укрытием", "blocked");
-  if (free) requireThat(f.r.map.walkable(p, f.by) && !f.r.actors().some(a => !a.object && together(f.r, f.by, a.id) && pointDistance(f.r, a, p) < 5), "Место занято");
+  if (free) requireThat(f.r.map.walkable(p, f.by) && !f.r.actors().some(a => !a.object && together(f.r, f.by, a.id) && pointDistance(f.r, a, p) < 5), "Место занято", "blocked");
   return { x: p.x, y: p.y, ...(p.z === undefined ? {} : { z: p.z }) };
 }
-function selectIds(f: Frame, options: Id[], min: number, max: number, supplied?: readonly Id[], repeat?: boolean) {
-  const chosen = supplied ?? f.r.choose(f.by, f.part?.name ?? "Цели", options.map(id => ({ id, name: f.r.actor(id).name })),
+function selectIds(f: Frame, options: Id[], min: number, max: number, supplied?: readonly Id[], repeat?: boolean, title = f.part?.name ?? "Цели") {
+  const chosen = supplied ?? f.r.choose(f.by, title, options.map(id => ({ id, name: f.r.actor(id).name })),
     { kind: "target", min, max, repeat, source: f.entry && ref(f.entry) });
   requireThat(Array.isArray(chosen) && chosen.length >= min && chosen.length <= max && (repeat || new Set(chosen).size === chosen.length) &&
     chosen.every(id => options.includes(id)), "Недоступная цель");
@@ -421,7 +428,8 @@ function selectIds(f: Frame, options: Id[], min: number, max: number, supplied?:
 export function spare(f: Frame, options: Id[], count: number | "chosen", supplied = f.aim.spare): Id[] {
   const max = count === "chosen" ? options.length : count;
   if (!options.length) return [];
-  return selectIds(f, options, 0, max, supplied ?? (f.r.preview ? [] : undefined));
+  // Названы те, кого чары обойдут, а не те, по кому бьют: вопрос говорит это сам.
+  return selectIds(f, options, 0, max, supplied ?? (f.r.preview ? [] : undefined), false, "Кого не задеть");
 }
 const spoken = (c: Cond): boolean => c.if === "understands" || c.if === "say" ||
   (c.if === "any" || c.if === "all") && c.of.some(spoken) || c.if === "not" && spoken(c.of);
@@ -433,7 +441,7 @@ export function resolveAt(f: Frame, a?: At): Id[] {
     if (a.a === "area" && f.aim.point) swept.push({ at: f.aim.point, area: area(f, a.shape) });
     else if (a.a === "around") {
       const id = a.of ? role(f, a.of) : f.by;
-      if (r.has(id)) swept.push({ at: { ...r.actor(id).position }, width: widthOf(r.actor(id).size), feet: amount(f, a.feet) });
+      if (r.has(id)) swept.push({ at: { ...r.actor(id).position }, width: wide(r, r.actor(id)), feet: amount(f, a.feet) });
     } else if (a.a === "creature" || a.a === "object")
       for (const id of ids) if (r.has(id)) swept.push({ at: origin(f), to: { ...r.actor(id).position } });
   }
@@ -533,7 +541,7 @@ function settle(f: Frame, a?: At): Id[] {
         f.equipment = { holder, item:all[index]!.id };
       }
       if (a.apart !== undefined) requireThat(chosen.every(id => chosen.every(v => apart(r, id, v) <= amount(f, a.apart!))), "Цели слишком далеко друг от друга", "range");
-      if (a.sizeCost) requireThat(chosen.reduce((s, id) => s + (a.sizeCost?.[r.actor(id).size as keyof typeof a.sizeCost] ?? 1), 0) <= max, "Слишком много целей");
+      if (a.sizeCost) requireThat(chosen.reduce((s, id) => s + (a.sizeCost?.[sizeOf(r, r.actor(id)) as keyof typeof a.sizeCost] ?? 1), 0) <= max, "Слишком много целей");
       let told = false;
       return chosen.filter(id => {
         if (r.actor(id).unknown) return true;
@@ -576,7 +584,7 @@ function settle(f: Frame, a?: At): Id[] {
         if (a === f.part?.at && (a.from === "self" || typeof a.from === "object" && "kind" in a.from)) {
           if (f.aim.point) requireThat(r.map.distance(f.aim.point,p) === 0, "Источник области перемещён", "range");
           if (f.aim.area) {
-            const edge = f.aim.area.origin, size = widthOf(r.actor(a.from === "self" ? f.by : role(f,a.from)).size);
+            const edge = f.aim.area.origin, size = wide(r, r.actor(a.from === "self" ? f.by : role(f,a.from)));
             requireThat(edge.x >= p.x && edge.y >= p.y && edge.x <= p.x + size && edge.y <= p.y + size,
               "Источник области перемещён", "range");
             p = edge;

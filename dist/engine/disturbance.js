@@ -2,7 +2,7 @@ import { fire } from "./events.js";
 import { testAll } from "./conditions.js";
 import { frame, unitSource } from "./frame.js";
 import { amount } from "./numbers.js";
-import { apart, center, mods, pointDistance, sources, widthOf } from "./sources.js";
+import { apart, center, mods, pointDistance, sources, wide } from "./sources.js";
 // SRD 5.1, с. 309. Сама причина не попадает ни в сигнал, ни в вопрос.
 // Учитываем края фигуры и отдельные клетки яркого света на карте.
 function brightOrCreature(r, u, feet) {
@@ -38,7 +38,7 @@ function brightOrCreature(r, u, feet) {
     }
     if (!r.map.lighting)
         return !u.flags?.some(n => n === "dark" || n === "dim");
-    const radius = Math.ceil(feet / 5), end = widthOf(u.size) + radius;
+    const radius = Math.ceil(feet / 5), end = wide(r, u) + radius;
     for (let dx = -radius; dx < end; dx++)
         for (let dy = -radius; dy < end; dy++) {
             const p = { ...u.position, x: u.position.x + dx, y: u.position.y + dy };

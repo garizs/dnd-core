@@ -3,6 +3,7 @@ import { Art } from "./Art.js";
 import { Button, type ButtonProps } from "./Button.js";
 import { useLabels } from "./labels.js";
 import { AimPrice } from "./AimPrice.js";
+import { EconomyMark } from "./Economy.js";
 import { EffectsPreview, Facts, MechanicPrice } from "./Mechanics.js";
 import type { EffectPart, FactList, Price, RollMode, RollView } from "./model.js";
 import { SystemMessage } from "./Notice.js";
@@ -29,9 +30,12 @@ function Die({ mode, secret, size }: { mode: RollMode; secret?: boolean; size: n
     {secret && <span className="play-aim-secret"><SystemSymbol id="system:eye" size={20}/></span>}</>;
 }
 
-/** Something to be chosen before the answer: a type of damage, metamagic, what comes off. One row of buttons with words. */
+/** Something to be chosen before the answer: a type of damage, metamagic, what comes off. One row of buttons with words,
+ * and beside the word what it spends: two ways may differ in nothing else. */
 export interface AimChoice { key: string; label: string; items: readonly ActionTile[]; onPick(key: string): void;
   /** The target is chosen, so the map matters more now: only the picked one stays, a tap opens the row again. */ folded?: boolean }
+
+const spends = ({ cost }: ActionTile) => cost !== "free" && <EconomyMark kind={cost}/>;
 
 /** What is being aimed. The answer itself belongs to CornerActions beside the plate. */
 export function AimPanel({ title, onTitle, price, effects, facts, ask, breaks, warns, count, choices, onUpcast, amount, roll, extra, head, top, note, about, hand = "right" }: {
@@ -72,12 +76,12 @@ export function AimPanel({ title, onTitle, price, effects, facts, ask, breaks, w
     {top}
     {choices?.filter(row => !row.folded || row.key === unfolded).map(({ key, label, items, onPick }) => <div key={key} role="group" className="play-picks" aria-label={label} data-part={"aim-" + key}>
       {items.map(one => <Pick key={one.key} data-key={one.key} pressed={!!one.pressed} data-off={!!one.reason || undefined} aria-description={one.reason ?? undefined} word={one.name}
-        picture={<><Art art={one.art} size={26}/>{one.mark && <small>{one.mark}</small>}</>} onClick={() => { unfold(undefined); onPick(one.key); }}/>)}
+        picture={<><Art art={one.art} size={26}/>{spends(one)}{one.mark && <small>{one.mark}</small>}</>} onClick={() => { unfold(undefined); onPick(one.key); }}/>)}
     </div>)}
     <div className="play-line">
       {!top && paid}
       {choices?.map(({ key, label, items, folded }) => { const now = folded && items.find(one => one.pressed); return now && <Button key={key} className="play-key play-aim-way" data-part={"aim-" + key + "-now"}
-        aria-expanded={key === unfolded} aria-label={label + ": " + now.name} onClick={() => unfold(key === unfolded ? undefined : key)}><span>{now.name}</span>{now.mark && <b>{now.mark}</b>}<SystemSymbol id="system:chevron-down" size={16}/></Button>; })}
+        aria-expanded={key === unfolded} aria-label={[label + ": " + now.name, now.cost !== "free" && (now.cost === "bonus" ? say.bonusAction : say.economy[now.cost])].filter(Boolean).join(", ")} onClick={() => unfold(key === unfolded ? undefined : key)}><span>{now.name}</span>{spends(now)}{now.mark && <b>{now.mark}</b>}<SystemSymbol id="system:chevron-down" size={16}/></Button>; })}
       {!!effects?.length && <EffectsPreview parts={effects}/>}
       <Facts items={facts} onTell={text => tell(told === text ? undefined : text)}/>
       {amount && <Stepper {...amount}/>}

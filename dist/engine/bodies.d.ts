@@ -16,6 +16,10 @@ export declare function transform(f: Frame, d: Extract<Step, {
 /** Входит ли в чужое место своим умением: рой и стихия в нём и остаются, полурослик и призрак только проходят (SRD 5.1, с. 5, 305–307, 308, 337, 389). */
 export declare const entering: (r: Run, id: Id, other: Id, passing?: boolean) => boolean;
 export declare function freeSpot(r: Run, p: Point, u: Actor, passing?: boolean): boolean;
+/** Какого размера тела встают на названное место: призванный или сам переносящийся. Выбор существа ещё впереди — размеров несколько. */
+export declare function landing(f: Frame, steps?: readonly Step[] | undefined): number[];
+/** Помещается ли тело такой стороны, начиная с этой клетки. Тот, кто переносится сам, себе не мешает. */
+export declare function roomAt(f: Frame, p: Point, width: number): boolean;
 export declare function summon(f: Frame, d: Extract<Step, {
     do: "summon";
 }>): void;

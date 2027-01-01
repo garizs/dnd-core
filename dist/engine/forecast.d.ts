@@ -21,6 +21,8 @@ export interface Targeting {
     direction?: boolean;
     fromSelf?: boolean;
     free?: boolean;
+    /** Сторона места, которое займёт призванный или перенёсшийся, если оно больше клетки. */
+    width?: number;
 }
 export interface Card {
     help?: true;
@@ -33,6 +35,7 @@ export interface Card {
     art?: string;
     weapon?: string;
     icon?: {
+        art?: string;
         baseId?: string;
         magicId?: string;
         damage?: string;
@@ -42,6 +45,7 @@ export interface Card {
     costs: Price[];
     aim: Targeting;
     reason?: string;
+    /** Сколько это занимало бы в бою: вне его в costs времени нет. */ time?: "action" | "bonus" | "reaction";
     /** «Засада»: места на карте, где можно спрятаться, кстати. */
     hides?: true;
     /** Что даёт: удар, спасбросок, урон, знаки наложения. */ gives?: Give[];
@@ -64,6 +68,7 @@ export interface Forecast {
     dis?: true;
     why?: string[]; /** Прибавки к урону по единственной цели. */
     extra?: Sum[];
+    /** Сторона самого большого из тех, кто помещается на выбранном месте. */ width?: number;
 }
 export declare function targeting(f: Frame, at?: At | undefined): Targeting;
 /** Одна карточка на назначаемое действие и ступень ячейки. Размер расхода может уточняться вопросом. */

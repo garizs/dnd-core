@@ -130,11 +130,10 @@ test("панель героя: ячейки, на нуле хитов отмет
   assert.equal(count(hero(), /tb-bank|tb-death|tb-mark/g), 0);
 });
 
-test("панель героя: спасбросок от смерти за игрока и выпавшая грань", () => {
-  const death = { ok: 0, fail: 1 }, waits = hero({ death, onDeathSave: nothing });
-  assert.equal(attribute(tag(waits, 'data-part="death-save"'), "aria-label"), "Спасбросок от смерти за игрока");
-  assert.match(waits, /data-die="20"/);
-  assert.match(tag(hero({ death, onDeathSave: nothing, busy: true }), 'data-part="death-save"'), / disabled/);
+// В бою бросает стол, в начале хода. Кнопки, на которую он откажет, на панели нет (PHB RU, с. 197).
+test("панель героя: выпавшая грань спасброска от смерти, и ни одной кнопки для него", () => {
+  const death = { ok: 0, fail: 1 };
+  assert.doesNotMatch(hero({ death }), /data-part="death-(save|roll)"/);
   const thrown = hero({ death, deathRoll: 14 });
   assert.match(thrown, /data-face="14"/);
   assert.doesNotMatch(thrown, /data-part="death-save"|roll-sum/);

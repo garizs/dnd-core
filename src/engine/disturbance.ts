@@ -3,7 +3,7 @@ import { testAll } from "./conditions.js";
 import { frame, unitSource, type Signal } from "./frame.js";
 import { amount } from "./numbers.js";
 import type { Run } from "./runtime.js";
-import { apart, center, mods, pointDistance, sources, widthOf } from "./sources.js";
+import { apart, center, mods, pointDistance, sources, wide } from "./sources.js";
 import type { Actor } from "./world.js";
 
 // SRD 5.1, с. 309. Сама причина не попадает ни в сигнал, ни в вопрос.
@@ -32,7 +32,7 @@ function brightOrCreature(r: Run, u: Actor, feet: number) {
     }
   }
   if (!r.map.lighting) return !u.flags?.some(n => n === "dark" || n === "dim");
-  const radius = Math.ceil(feet / 5), end = widthOf(u.size) + radius;
+  const radius = Math.ceil(feet / 5), end = wide(r, u) + radius;
   for (let dx = -radius; dx < end; dx++) for (let dy = -radius; dy < end; dy++) {
     const p = { ...u.position, x:u.position.x+dx, y:u.position.y+dy };
     if (!r.map.walkable(p,u.id) || pointDistance(r,u,p) > feet) continue;

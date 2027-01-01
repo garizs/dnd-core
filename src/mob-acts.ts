@@ -346,6 +346,12 @@ function setNumber(d: Draft, value: number | null): void {
   const own = d.by ?? ownOf({ act: d.act, dc: d.dc, plus: [...d.pluses.values()] }), rule = ruleOf(d.r, own, check.kind === "save"), next = value === null || value === rule ? { fixed: rule } : { fixed: value, own: true as const };
   d.by = own;
   d.act = echoed({ ...d.act, check: check.kind === "attack" ? { ...check, bonus: next } : { ...check, dc: next } });
+  follow(d);
+}
+/** Повторный спасбросок идёт за первым: когда у того сложность по правилу, обе считает одна характеристика. */
+function follow(d: Draft): void {
+  const { check } = d.act;
+  if (check?.kind === "save" && !isOwn(check.dc) && mainOf(d.act).some(e => e.kind === "apply" && !e.to && e.effect.retry && same(e.effect.retry.check, without(check, "half")))) d.dc = d.by;
 }
 /** Другая характеристика моба: за ней идут число проверки, сложность и прибавка к урону, которые шли за прежней. */
 function setOwn(d: Draft, own: Ability): void {
@@ -393,7 +399,7 @@ function setStatus(d: Draft, status: ActState | null): void {
   if (found) list[found.at] = effect; else list.push(effect);
   d.act = inList(d.act, list);
   if (resist) { if (!untouched) d.dc = ability; }
-  else if (plain === "save" && !isOwn(check && "dc" in check ? check.dc : undefined)) d.dc = d.by;
+  else if (plain === "save") follow(d);
   else if (!hasSaves(d.act)) d.dc = undefined;
 }
 /** Своё число сложности остаётся, пока мастер не сменил характеристику. */
@@ -550,7 +556,7 @@ export function setCaster(r: MobRecipe, ability: Ability): MobRecipe {
 
 // ── Проба ──
 type Rolled = { d: number; v: number };
-export interface ActTrial { d20?: Rolled; total?: number; crit?: true; dice: (Rolled & { type?: string })[]; sums: { amount: number; type?: string }[] }
+export interface ActTrial { d20?: Rolled; total?: number; crit?: true; dice: (Rolled & { type?: string })[]; sums: { amount: number; type?: string; /** Не урон: хиты вернутся или станут временными. */ kind?: "heal" | "temp" }[] }
 /** Урон действия, который стол бросает сразу: удар и то, что идёт за проваленным спасброском после него. */
 function blows(act: Mechanic): { parts: Hurt["parts"]; /** Кости самого удара: крит удваивает только их. */ main: boolean }[] {
   const list = mainOf(act), plain = (e: Effect): e is Hurt => e.kind === "damage" && !e.to && e.parts.every(p => countable(p.dice));
@@ -568,6 +574,12 @@ export function tryAct(act: Mechanic, face: Face): ActTrial {
     const dice = plan.groups.flatMap(({ type, dice }) => dice.map(({ d }) => ({ d, type })));
     out.dice.push(...faces.map((v, i) => ({ d: dice[i]!.d, v, ...(dice[i]!.type ? { type: dice[i]!.type } : {}) })));
     if (done.ok) out.sums.push(...plan.groups.map(({ type }, i) => ({ amount: Math.max(0, done.result.groups[i]!), ...(type ? { type } : {}) })));
+  }
+  // Лечение за бросок попадания не зависит и на крите не удваивается.
+  for (const e of mainOf(act)) if ((e.kind === "heal" || e.kind === "temp") && countable(e.dice)) {
+    const plan = planDamage(act.name, [{ label: "", dice: asked(e.dice) }]), faces = rollFaces(plan, face), done = resolveRoll(plan, { by: "table", faces });
+    out.dice.push(...faces.map((v, i) => ({ d: plan.groups[0]!.dice[i]!.d, v, type: "healing" })));
+    if (done.ok) out.sums.push({ amount: Math.max(0, done.result.total), kind: e.kind });
   }
   return out;
 }

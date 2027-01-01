@@ -6,6 +6,12 @@ export declare const center: (r: Run, a: Place) => Point;
 /** Круг вокруг существа меряют от занятых им клеток, а не от угла сетки (PHB 204). */
 export declare const bodyWidth: (r: Run, a: Place) => number | undefined;
 export declare const widthOf: (size: string) => number;
+export declare const resizes: (def: Effect) => boolean;
+/** Размер сейчас: своё тело и всё наложенное на него по порядку (PHB 191, 284). Это единственный расчёт, стол показывает его ответ.
+ * Одинаковые эффекты не складываются (PHB 205), а тому, кому при наложении не хватило места, размер не меняется. */
+export declare function sizeOf(r: Run, u: Actor): string;
+/** Сколько клеток по стороне занимает сейчас. */
+export declare const wide: (r: Run, u: Actor) => number;
 /** PHB 245. Заклинание не выше предела, наложенное снаружи, внутри преграды
  * не действует. Смотрим собственный круг заклинания, а не потраченную ячейку. */
 export declare function repelled(r: Run, spell: string, from: Id, id: Id, at?: Point): boolean;
@@ -22,7 +28,7 @@ export declare function inside(r: Run, a: Place, id: Id, p?: Point, whole?: bool
 export declare function planeOf(r: Run, id: Id): string;
 export declare const together: (r: Run, a: Id, b: Id) => boolean;
 export declare function apart(r: Run, a: Id, b: Id): number;
-export declare function nearestCell(u: Actor, p: Point): Point;
+export declare function nearestCell(r: Run, u: Actor, p: Point): Point;
 export declare const pointDistance: (r: Run, u: Actor, p: Point) => number;
 export declare function liveOn(r: Run, id: Id, what: Effect | "this", f?: Frame, mine?: boolean): Active | undefined;
 /** Состояние держит само место или аура: отдельной записи на участнике нет. */

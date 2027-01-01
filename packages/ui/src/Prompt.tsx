@@ -134,7 +134,7 @@ export function ReactionPrompt({ question, answers, decline, onAnswer, onHold, l
   const listed = all.length > OPTIONS.length + 1;
   return <div className="play-ask" data-part="ask" aria-busy={pending || undefined}>
     {listed && <div className="play-answers" data-part="answers" data-hand={hand}>{all.map(([first]) => first!).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })).map(a =>
-      <Button key={a.key} data-testid={a.testId} pressed={group.includes(a)} disabled={pending} onClick={() => take(a.key)}>{named(a)}</Button>)}</div>}
+      <Button key={a.key} data-key={a.key} data-testid={a.testId} pressed={group.includes(a)} disabled={pending} onClick={() => take(a.key)}>{named(a)}</Button>)}</div>}
     <VersusPlate question={question} answer={answer} hand={hand}
       onUpcast={group.length > 1 ? () => take(group[(group.indexOf(answer!) + 1) % group.length]!.key) : undefined}/>
     <CornerActions hand={hand}

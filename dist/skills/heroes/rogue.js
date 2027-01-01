@@ -1,5 +1,5 @@
 // Умения плута.
-import { able, action, actor, acts, adv, again, ally, any, anyone, apply, armHas, at, auto, ban, bearer, bendDamage, bendRoll, beside, blowIs, blows, bonus, books, both, buff, byGm, byLevel, card, causedBy, cha, con, conditions, contest, creature, d, damage, days, debuff, dex, dis, either, endThis, failed, foe, free, freeHands, friends, from, gain, half, halfUp, hasLanguage, hears, hidden, hours, ignore, isSide, item, itemStep, jumpOnly, knows, learn, long, lose, magicSave, me, mine, minutes, mod, move, movedAtLeast, movedAtMost, myTurn, named, natural, necrotic, noDisadvantage, nobody, not, notActed, num, object, of, on, oncePerTurn, option, other, ownWeapon, passive, pickOne, point, pool, poolIs, prof, proficientCheck, props, psychic, reaction, rogue, running, same, sees, skill, skills, source, speed, speedSet, spellIs, spend, stats, sub, succeeded, surprised, target, telepathy, tell, test, times, tune, understands, unseen, untilTurnEnd, useUp, uses, victim, weapon, when, withAdvantage, within } from "../kit/index.js";
+import { able, action, actor, acts, adv, again, ally, any, anyone, apply, armHas, at, auto, ban, bearer, bendDamage, bendRoll, beside, blowIs, blows, bonus, books, both, buff, byGm, byLevel, card, carries, causedBy, cha, con, conditions, contest, creature, d, damage, days, debuff, dex, dis, either, endThis, failed, foe, free, freeHands, friends, from, gain, half, halfUp, hasLanguage, hears, hidden, hours, ignore, isSide, item, itemStep, jumpOnly, knows, learn, long, lose, magicSave, me, mine, minutes, mod, move, movedAtLeast, movedAtMost, myTurn, named, natural, necrotic, noDisadvantage, nobody, not, notActed, num, object, of, on, oncePerTurn, option, other, ownWeapon, passive, pickOne, point, pool, poolIs, prof, proficientCheck, props, psychic, reaction, rogue, running, same, sees, skill, skills, source, speed, speedSet, spellIs, spend, stats, sub, succeeded, surprised, target, telepathy, tell, test, times, tools, tune, understands, unseen, untilTurnEnd, useUp, uses, victim, weapon, when, withAdvantage, within } from "../kit/index.js";
 import { mageHand, mageHandControl } from "../spells/level0.js";
 import { helpAttack } from "./common.js";
 // ── Плут ──
@@ -16,10 +16,12 @@ const aimStill = debuff({ id: "steady-aim-still", name: "Замер, целяс�
 export const steadyAim = skill({ id: "steady-aim", name: "Точное прицеливание", from: { cls: rogue, level: 3, selected: true }, source: { book: books.tce, page: 62 } }, [
     { name: "Прицелиться", how: bonus, needs: [movedAtMost(0)], do: [apply(aimTrue, untilTurnEnd(me), { to: me }), apply(aimStill, untilTurnEnd(me), { to: me })] },
 ]);
+/** PHB 154. Замок и ловушка: Ловкость с мастерством, плут воровскими инструментами владеет всегда (PHB 96). Сложность знает мастер. */
+const lockWork = { needs: [carries(tools.thievesTools)], check: test(dex, byGm, { prof: true }), do: [tell("Удалось: что именно вышло, говорит ГМ")] };
 // ── Вор ──
 export const fastHands = skill({ id: "fast-hands", name: "Быстрые руки", from: { sub: sub.thief, level: 3 }, source: { book: books.phb, page: 97 } }, [
     { name: "Ловкость рук", how: bonus, check: test(skills.sleightOfHand, byGm), do: [tell("Удалось: что именно вышло, говорит ГМ")] },
-    { name: "Замок или ловушка", how: bonus, do: [again(acts.pickLock)] },
+    { name: "Замок или ловушка", how: bonus, ...lockWork },
     { name: "Использовать предмет", how: bonus, do: [again(acts.useObject)] },
 ]);
 export const secondStoryWork = skill({ id: "second-story-work", name: "Форточник", from: { sub: sub.thief, level: 3 }, source: { book: books.phb, page: 97 } }, [
@@ -37,14 +39,13 @@ export const assassinInfiltrationExpertise = card({ id: "assassin-infiltration-e
 // ── Мистический ловкач ──
 const handPut = option("put", "Положить в контейнер"), handTake = option("take", "Достать из контейнера");
 const handSteals = { at: creature(30, other), check: contest(skills.sleightOfHand, skills.perception), do: [learn("Рука сработала незаметно")], orElse: [learn("Руку заметили")], anyway: [pickOne({ option: handPut, do: [itemStep("give", "any", { to: target })] }, { option: handTake, do: [itemStep("take", "any", { to: target })] })] };
-const handPicks = { do: [again(acts.pickLock, { at: object(30) })] };
-const handOut = running(mageHand), handBonus = [handOut, knows(cunningAction)];
+const handOut = running(mageHand), handBonus = [handOut, knows(cunningAction)], handPicks = { ...lockWork, at: object(30) };
 export const arcaneTricksterMageHandLegerdemain = skill({ id: "arcane-trickster-mage-hand-legerdemain", name: "Улучшенная волшебная рука", from: { sub: sub.arcaneTrickster, level: 3 }, source: { book: books.phb, page: 98 } }, [
     passive("Невидимая рука", [tune(mageHand, { also: [unseen()] })]),
     // Пока рука на поле, управлять ею — бонусное действие. Когда у заговора появится своя часть «Управлять», сослаться на неё, а не на весь заговор.
     passive("Управлять рукой бонусным действием", [tune(mageHandControl, { how: "bonus" }, ...handBonus)]),
-    { name: "Рука в чужой сумке", how: action, needs: [handOut], ...handSteals }, { name: "Рука вскрывает", how: action, needs: [handOut], ...handPicks },
-    { name: "Рука в чужой сумке, быстро", how: bonus, needs: handBonus, ...handSteals }, { name: "Рука вскрывает, быстро", how: bonus, needs: handBonus, ...handPicks },
+    { name: "Рука в чужой сумке", how: action, needs: [handOut], ...handSteals }, { name: "Рука вскрывает", how: action, ...handPicks, needs: [handOut, ...lockWork.needs] },
+    { name: "Рука в чужой сумке, быстро", how: bonus, needs: handBonus, ...handSteals }, { name: "Рука вскрывает, быстро", how: bonus, ...handPicks, needs: [...handBonus, ...lockWork.needs] },
 ]);
 // Только от этого заклинания: следующее своё заклинание снимает помеху раньше конца хода.
 const ambushed = debuff({ id: "magical-ambush", name: "Магическая засада", mods: [dis(stats.saves, magicSave, causedBy(source))], ends: [on.cast(source)] });

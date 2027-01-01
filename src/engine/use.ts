@@ -6,7 +6,7 @@ import { sharePool } from "./shares.js";
 import { objectPoint, strikePoint } from "./strike-point.js";
 import { ability, frame, noticeTarget, role, type Blow, type Decoy, type Frame, type Source } from "./frame.js";
 import { canRelease, hold, release, suspend } from "./ready.js";
-import { materials } from "./items.js";
+import { lacksComponent, materials } from "./items.js";
 import { bind, dropFocus, elapse, expireAction, span, sustain } from "./life.js";
 import { amount, threshold } from "./numbers.js";
 import { beforeInitiative, isTime, mark, outsideOnly, pay, pickPrice, prices, type Plan } from "./price.js";
@@ -232,6 +232,9 @@ export function request(r: Run, c: Extract<Command, { type: "use" | "attack" }>)
 export function begin(r: Run, command: Extract<Command, { type: "use" | "attack" }>) {
   const f = request(r, command);
   requireThat(allows(f), "Сейчас так нельзя");
+  // Раньше любых вопросов: иначе игрок ответил бы зря, а стол остался бы ждать ответа, которого не примет.
+  const bare = lacksComponent(f);
+  requireThat(!bare, bare ?? "");
   for (const u of r.actors()) renew(u, ["action"]);
   const plans = prices(f), at = f.part?.at;
   // У заведомо далёкой цели не спрашиваем количество единиц расхода.

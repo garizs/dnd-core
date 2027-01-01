@@ -15,7 +15,7 @@ import { applyEffect, remove, sustain } from "./life.js";
 import { amount } from "./numbers.js";
 import { isTime, mark, prices } from "./price.js";
 import { requireThat, type Run } from "./runtime.js";
-import { apart, together, canSee, banned, center, inside, liveOn, mods, mustStay, spentOther, nearestCell, pointDistance, skips, sources, widthOf } from "./sources.js";
+import { apart, together, canSee, banned, center, inside, liveOn, mods, mustStay, spentOther, nearestCell, planeOf, pointDistance, skips, sources, wide } from "./sources.js";
 import { perform } from "./steps.js";
 import { candidates, leaps, pointFor, resolveAt, thisZone } from "./targets.js";
 import { fall } from "./turns-manual.js";
@@ -168,7 +168,7 @@ export function step(r: Run, u: Actor, to: Point, how: Signal["movement"], way: 
   const event = { from, to, movement: how, n: cost };
   const before = r.actors().filter(v => !v.object && !v.dead && v.id !== id).map(v => {
     const next = { ...u, position: to };
-    return { other: v.id, distance: apart(r, id, v.id), after: r.map.distance(nearestCell(v, to), nearestCell(next, v.position)) };
+    return { other: v.id, distance: apart(r, id, v.id), after: r.map.distance(nearestCell(r, v, to), nearestCell(r, next, v.position)) };
   });
   if (how === "own" && perilous(r, id, to)) {
     // MM 181. Зачарованный бросает ещё до шага: устояв, он больше не обязан идти.
@@ -306,6 +306,15 @@ function clearing(r: Run, u: Actor, at: Point): Point {
   }
   return at;
 }
+/** Есть ли куда вернуться: свободная клетка в пределах дальности, которая подходит и не за преградой. */
+function roomWithin(r: Run, u: Actor, at: Point, feet: number, suits: (to: Point) => boolean): boolean {
+  const k = Math.floor(feet / 5);
+  for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) {
+    const to = { ...at, x: at.x + x, y: at.y + y };
+    if (r.map.distance(at, to) <= feet && freeSpot(r, to, u) && r.map.cover(at, to) !== "total" && suits(to)) return true;
+  }
+  return false;
+}
 type Collision = NonNullable<Extract<Step, {do:"move"}>["collision"]>;
 function collision(f: Frame, spec: Collision, feet:number, obstacle?:Actor) {
   const count = Math.min(4096,Math.floor(feet / Math.max(1,amount(f,spec.per))));
@@ -327,9 +336,23 @@ export function carry(r: Run, u: Actor, to: Point) {
     if (!r.map.path(u.position, next, u.id)?.length || !freeSpot(r, next, u) || !step(r, u, next, "force", "walk", true)) break;
   }
 }
+/** Раздаётся на новый размер туда, где есть место: новый квадрат накрывает прежний, ни на кого не ложится и не режется стеной (PHB 191).
+ * was — прежняя ширина. Ответ «нет» оставляет фигуру где была, что с этим делать, решает позвавший. */
+export function spread(r: Run, u: Actor, was: number): boolean {
+  const now = wide(r, u), extra = now - was;
+  if (extra <= 0 || planeOf(r, u.id) !== "material") return true;
+  for (let y = 0; y <= extra; y++) for (let x = 0; x <= extra; x++) {
+    const at = { ...u.position, x: u.position.x - x, y: u.position.y - y };
+    if (!freeSpot(r, at, u) || r.map.holds?.(at, now) === false || blocks(r, u, at)) continue;
+    if (x || y) u.position = at;
+    return true;
+  }
+  return false;
+}
 /** Стена, предмет или другое существо на клетках фигуры. */
 export function crowded(r: Run, u: Actor, at: Point) {
-  const w = widthOf(u.size), taken = r.actors().filter(a => a.id !== u.id && !a.dead && together(r, u.id, a.id));
+  const w = wide(r, u), taken = r.actors().filter(a => a.id !== u.id && !a.dead && together(r, u.id, a.id));
+  if (r.map.holds?.(at, w) === false) return true;
   for (let x = 0; x < w; x++) for (let y = 0; y < w; y++) {
     const cell = { ...at, x: at.x + x, y: at.y + y };
     if (!r.map.walkable(cell, u.id) || taken.some(a => pointDistance(r, a, cell) < 5)) return true;
@@ -340,7 +363,8 @@ function obstacle(r:Run, u:Actor, next:Point):Actor | "wall" | undefined {
   if(blocks(r,u,next) || !r.map.path(u.position,next,u.id)?.length) return "wall";
   const actors=r.actors().filter(a=>together(r,u.id,a.id));
   let hit:Actor | undefined;
-  for(let x=0;x<widthOf(u.size);x++) for(let y=0;y<widthOf(u.size);y++){
+  const w = wide(r, u);
+  for(let x=0;x<w;x++) for(let y=0;y<w;y++){
     const cell = {...next,x:next.x+x,y:next.y+y};
     if(!r.map.walkable(cell,u.id)) return "wall";
     hit ??= actors.find(a=>a.id!==u.id && pointDistance(r,a,cell)<5);
@@ -384,13 +408,13 @@ function travelTogether(f: Frame, u: Actor, to: Point, d: Extract<Step,{do:"move
   }
   const spots: { unit: Actor; dest: Point }[] = [];
   const fits = (v:Actor,p:Point) => freeSpot(r,p,v) && !blocks(r,v,p) &&
-    spots.every(({unit,dest})=>p.x+widthOf(v.size)<=dest.x || p.x>=dest.x+widthOf(unit.size) ||
-      p.y+widthOf(v.size)<=dest.y || p.y>=dest.y+widthOf(unit.size));
+    spots.every(({unit,dest})=>p.x+wide(r,v)<=dest.x || p.x>=dest.x+wide(r,unit) ||
+      p.y+wide(r,v)<=dest.y || p.y>=dest.y+wide(r,unit));
   for (const v of group) {
     let dest:Point | undefined;
     if (v === u) { if (fits(v,to)) dest=to; }
     else {
-      const w = widthOf(v.size), edge = widthOf(u.size);
+      const w = wide(r, v), edge = wide(r, u);
       for (let dy=-w; dy<=edge && !dest; dy++) for(let dx=-w; dx<=edge && !dest; dx++) {
         const p = {...to,x:to.x+dx,y:to.y+dy};
         if (fits(v,p)) dest=p;
@@ -423,7 +447,7 @@ function leavePlace(f: Frame, d: Extract<Step, {do:"move"}>, u: Actor, n: number
   let to: Point | undefined;
   if (n > 5) {
     if (!places.length && !freeSpot(r, p, u)) return;
-    to = r.point(u.id, f.part?.name ?? "Выйти", p, n);
+    to = r.point(u.id, f.part?.name ?? "Выйти", p, n, wide(r, u));
     requireThat(validPoint(to) && out(to), "Место занято", "blocked");
   } else {
     if (!places.length && !n && out(p)) return;
@@ -435,8 +459,8 @@ function leavePlace(f: Frame, d: Extract<Step, {do:"move"}>, u: Actor, n: number
       const far = (c: Point) => Math.hypot(c.x - p.x, c.y - p.y), near = Math.min(...cells.map(far));
       const list = cells.filter(c => far(c) === near);
       const chooser = d.direction === "chosen" ? f.by : u.id;
-      const pick = list.length === 1 ? "0" : r.choose(chooser, d.direction === "chosen" ? `${f.entry?.name ?? "Вытеснить"}: ${u.name}` : f.part?.name ?? "Выйти",
-        list.map((c, i) => ({ id: String(i), name: compass[Math.round(Math.atan2(c.x - p.x, p.y - c.y) / (Math.PI / 4) + 8) % 8]! })))[0];
+      const pick = list.length === 1 ? "0" : r.choose(chooser, d.direction === "chosen" ? f.entry?.name ?? "Вытеснить" : f.part?.name ?? "Выйти",
+        list.map((c, i) => ({ id: String(i), name: compass[Math.round(Math.atan2(c.x - p.x, p.y - c.y) / (Math.PI / 4) + 8) % 8]! })), d.direction === "chosen" ? { target: u.id } : {})[0];
       to = list[Number(pick)];
     }
   }
@@ -496,9 +520,9 @@ export function move(f: Frame, d: Extract<Step, {do:"move"}>, selection: Frame =
     // Направление от ближайшей клетки толкающего к ближайшей клетке цели, а не ближайшая
     // из восьми сторон: стоящего вровень с широким телом сносит прямо, а не за край карты.
     // От места на поле считаем по центрам. При притяжении к точке не проскакиваем сквозь неё.
-    const wide = widthOf(u.size), spot = area || zone, sourceWidth = area || zone?.kind === "zone" ? 1 : widthOf(r.actor(from).size);
-    const offset = (wide - sourceWidth) / 2;
-    const gap = (at: number, by: number) => at >= by + sourceWidth ? at - by - sourceWidth + 1 : at + wide <= by ? at + wide - 1 - by : 0;
+    const side = wide(r, u), spot = area || zone, sourceWidth = area || zone?.kind === "zone" ? 1 : wide(r, r.actor(from));
+    const offset = (side - sourceWidth) / 2;
+    const gap = (at: number, by: number) => at >= by + sourceWidth ? at - by - sourceWidth + 1 : at + side <= by ? at + side - 1 - by : 0;
     let dx = spot ? p.x - base.x + offset : gap(p.x, base.x), dy = spot ? p.y - base.y + offset : gap(p.y, base.y);
     if (!dx && !dy) { dx = p.x - base.x + offset; dy = p.y - base.y + offset; }
     const span = Math.max(Math.abs(dx), Math.abs(dy));
@@ -561,13 +585,15 @@ export function move(f: Frame, d: Extract<Step, {do:"move"}>, selection: Frame =
       const home = d.toZone && r.state.active.find((a): a is Place => a.kind === "zone" && a.ref === ref(d.toZone!) && a.source === f.source);
       // «К нему» — на свободную клетку в 5 футах от названного.
       const close = !home && d.how !== "beside" && beside;
-      const to = home ? clearing(r, u, center(r, home)) : close ? pointFor(f, d.how === "teleport" ? close.position : origin, d.how === "teleport" ? 5 * widthOf(close.size) : n, true, d.sees) : pointFor(f, origin, n, d.free || own, d.sees, f.aim.point, f.part?.at?.a === "point" && (f.part.at.through || leaps(f, f.part.at.sees)));
+      // PHB RU, с. 238. Вернуться некуда: вокруг тесно или он ослеп и места не видит. Встаёт на ближайшей свободной клетке сам.
+      const lost = d.how === "back" && n > 0 && n <= 60 && !home && !close && !f.aim.point && !roomWithin(r, u, origin, n, suits);
+      const to = home ? clearing(r, u, center(r, home)) : lost ? clearing(r, u, origin) : close ? pointFor(f, d.how === "teleport" ? close.position : origin, d.how === "teleport" ? 5 * wide(r, close) : n, true, d.sees) : pointFor(f, origin, n, d.free || own, d.sees, f.aim.point, f.part?.at?.a === "point" && (f.part.at.through || leaps(f, f.part.at.sees)));
       requireThat(!close || pointDistance(r, close, to) <= 5 && (d.how !== "teleport" || r.map.distance(p, to) <= n), "Место недоступно", "range");
       if (d.how === "teleport" && r.state.active.some(a => a.kind === "zone" && warded(r, a, target, to))) {
         requireThat(f.signal, "Перенестись туда нельзя", "blocked");
         return;
       }
-      requireThat(suits(to), "Место недоступно", "range");
+      requireThat(lost || suits(to), "Место недоступно", "range");
       if (d.how === "teleport" && (d.companions || d.blocked)) return travelTogether(f,u,to,d);
       if (d.how === "walk") {
         if (r.map.distance(p,to) === 0) return;

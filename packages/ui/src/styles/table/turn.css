@@ -69,8 +69,6 @@
 .tb-turn-remote { display:grid; justify-items:center; gap:3px; max-width:92px; color:var(--mobile-slot) }
 .tb-turn-remote > small { color:var(--mobile-secondary); font-size:12px; line-height:1.2; text-align:center; overflow-wrap:normal }
 .tb-turn-remote[data-offline], .tb-turn-remote[data-offline] > small { color:var(--ui-danger-ink); font-weight:700 }
-.tb-turn-save { display:flex; align-items:center; gap:7px; border-color:var(--mobile-gold) }
-.tb-turn-save > span:last-child { max-width:88px }
 .tb-turn-roll { display:flex; align-items:center; gap:8px }
 .tb-turn-roll .roll-sum { color:var(--mobile-ink); font:700 18px/1.2 var(--mobile-font-body) }
 .tb-turn-roll :is(.die,.die svg) { width:48px; height:48px }

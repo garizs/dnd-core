@@ -20,7 +20,9 @@
 .play-aim { display:flex; flex-wrap:wrap; align-items:center; gap:2px 11px; min-height:52px; padding:3px 14px }
 .play-aim > .play-line { display:contents }
 .play-aim > :is(.play-aim-head,.play-picks,.play-aim-note) { flex:1 0 100% }
-.play-aim-way > span { max-width:128px; overflow:hidden; text-overflow:ellipsis; font-size:14px }
+/* The end of a name may be all that tells one way from another, so it goes on in the second row. */
+.play-aim-way { flex:none; white-space:normal }
+.play-aim-way > span:first-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; max-width:150px; overflow:hidden; overflow-wrap:anywhere; text-align:start; text-wrap:balance; font-size:14px; line-height:1.15 }
 .play-aim-way > b { color:var(--mobile-slot) }
 .play-key {
   display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:44px; min-height:44px; padding:0 9px;
@@ -72,10 +74,11 @@
 
 .play-picks { display:flex; gap:4px; min-width:0 }
 .play-pick {
-  display:grid; grid-template-rows:26px auto; justify-items:center; align-items:center; flex:none; min-width:64px; max-width:116px; min-height:50px; padding:3px 6px 4px;
+  display:grid; grid-template-rows:26px auto; justify-items:center; align-items:center; flex:none; min-width:64px; max-width:136px; min-height:50px; padding:3px 6px 4px;
   border:1px solid var(--ui-edge); border-radius:12px; background:var(--ui-key); color:var(--mobile-ink);
 }
 .play-pick-picture { display:flex; align-items:center; justify-content:center; gap:3px }
+.play-pick-picture > .mechanic-economy { font-size:15px }
 .play-pick-picture > small { font-size:14px; font-weight:700 }
 .play-pick-picture > [data-system-symbol="system:advantage"] { color:var(--mobile-positive) }
 .play-pick-picture > [data-system-symbol="system:disadvantage"] { color:var(--ui-danger-text) }

@@ -3,7 +3,7 @@ import type { DamageType } from "../items.js";
 import type { Condition } from "../mechanic.js";
 import type { Sign } from "../influence.js";
 import { formatDice } from "../notation.js";
-import { action, auto, bonus, conditions, reaction, stats, type Check, type Effect, type Event, type Mod, type Num, type Part, type Stat, type Step } from "../skills/kit/index.js";
+import { action, auto, bonus, conditions, reaction, sizes, stats, type Check, type Effect, type Event, type Mod, type Num, type Part, type Stat, type Step } from "../skills/kit/index.js";
 import { ref } from "./book.js";
 import { check } from "./checks.js";
 import { testAll } from "./conditions.js";
@@ -143,6 +143,11 @@ function influence(f: Frame, m: Mod): Sign[] {
         case "damage": return [{ kind: "damage", add, say: text }];
         case "ac": return [{ kind: "armor", add, say: text }];
         case "hp": return [];
+        case "size": {
+          if (f.live?.cramped) return [word("не хватило места, размер прежний")];
+          const n = safe(() => amount(f, m.n)) ?? 0, to = Object.values(sizes).find(s => s.step === n);
+          return [word(m.by === "add" ? n < 0 ? "на размер меньше" : "на размер больше" : "размер: " + (to?.name.toLowerCase() ?? text))];
+        }
         case "max-hp": return [{ kind: "hits", add, say: text }];
         default: return [word(text)];
       }

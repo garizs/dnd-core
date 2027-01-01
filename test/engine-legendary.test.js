@@ -5,12 +5,12 @@ import { play } from "../tools/battle/audit.mjs";
 import { respond } from "../tools/battle/drive.mjs";
 
 /** MM 11. В конце чужого хода легендарное действие одно, поэтому и вопрос один. */
-function after(x, { points = 3, hides, pick } = {}) {
+function after(x, { points = 3, hides, pick, type = "next" } = {}) {
   const dragon = monster(book.creatures.get("creature:adult-red-dragon"), "d", "foe", at(0));
   dragon.turn.legendary = points;
   const w = arena(book, [actor("a", { position: at(x), hp: 200, maxHp: 200, side: "party", ...(hides && { hiddenFrom: ["d"] }) }), actor("next", { position: at(30), side: "party" }), dragon]);
   const asked = [];
-  const result = play(w, { type: "next", actor: "a" }, q => {
+  const result = play(w, { type, actor: "a" }, q => {
     if (q.kind === "reaction" && q.who === "d") { asked.push(q); return q.options.filter(o => o.name === pick).map(o => o.id); }
     return q.kind === "point" ? at(0) : respond(q);
   });
@@ -24,6 +24,9 @@ test("Рядом с драконом один вопрос: хвост за оч
   assert.deepEqual(offered(asked), [["Легендарное действие", "Атака хвостом 1", "Атака крыльями 2"]]);
   assert.ok(asked[0].options.every(o => o.signs?.length), "Каждый ответ говорит, что он даёт");
   assert.equal(left, 3);
+});
+test("Мастер закончил бой: легендарного действия уже не предлагают", () => {
+  assert.deepEqual(after(-1, { type: "stop" }).asked, []);
 });
 test("Выбранное платится своими очками, второго за тот же ход не предлагают", () => {
   const { asked, left, hp } = after(-1, { pick: "Атака крыльями" });

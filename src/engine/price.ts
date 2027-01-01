@@ -15,7 +15,7 @@ export interface Debit extends Price {
   created?: boolean;
   key?: string; resource?: Resource; from?: Pool; recharge?: number; discard?: boolean;
 }
-export interface Plan { extra?: Plan; adds?: readonly Step[]; shot?: Shot; slot: number; spent: number; die?: number; costs: Debit[] }
+export interface Plan { /** До инициативы времени не берут, но способы одного дела им и отличаются. */ time?: "action" | "bonus" | "reaction"; extra?: Plan; adds?: readonly Step[]; shot?: Shot; slot: number; spent: number; die?: number; costs: Debit[] }
 export const costName = (c: Price) => c.name ?? ({
   interaction: "Взаимодействие", action: "Действие", bonus: "Бонусное действие", reaction: "Реакция", slot: "Ячейка " + c.level,
   hitDice: "Кость хитов", feet: "Передвижение", item: "Предмет", pool: "Применение", hp: "Хиты",
@@ -299,6 +299,8 @@ export function prices(f: Frame, opts: { noTime?: boolean; free?: boolean; slot?
   }
   const plans = expand(f, costs, [{ costs: initial, slot: opts.slot ?? source?.fixedSlot ?? (f.grant ? f.slot : spell?.level || f.slot), spent: 0 }]);
   const valid = (f.change ? plans.flatMap(p=>priceChange(f,p)) : plans).filter(p => affordable(f, p));
+  const time = beforeInitiative(r) && (["action", "bonus", "reaction"] as const).find(one => isTime(how, { action, bonus, reaction }[one]));
+  if (time) for (const plan of valid) plan.time = time;
   if (tuned.some(t=>t.adds?.length)) {
     const adds = tuned.flatMap(t=>t.adds ?? []);
     for(const plan of valid) plan.adds=adds;

@@ -35,7 +35,7 @@ export function fileForArt(key: string): string | undefined {
 
 /** What a card of the fight tells about its look. */
 export interface DrawnCard {
-  category?: string; art?: string; icon?: { baseId?: string; magicId?: string; damage?: string };
+  category?: string; art?: string; icon?: { /** Chosen by hand, before any other. */ art?: string; baseId?: string; magicId?: string; damage?: string };
   gives?: readonly { kind: string; sign?: { kind: string; id?: string; off?: boolean }; parts?: readonly { kind?: string; type?: string | null }[] }[];
 }
 export const noArt = "feature:base:help";
@@ -45,12 +45,15 @@ export function cardArt({ art, icon, category, gives = [] }: DrawnCard): string 
   const source = art && art.replace(/^(mob|spell|skill|feature|item):/, "");
   const sign = gives.map(g => g.sign).find(s => s?.kind === "state" && !s.off);
   const sum = gives.flatMap(g => g.kind === "effects" ? g.parts ?? [] : [])[0];
+  // An act of an own mob that has come from a book keeps its English name at the end of its key.
+  const act = art && /^custom\/.+\/act\/([a-z-]+)[^/]*$/.exec(art)?.[1];
   const choices = [
-    icon && itemArt(icon),
+    icon?.art, icon && itemArt(icon),
     art && (category === "common" ? "feature:base:" + source : category === "spell" ? "spell:" + source :
       category === "item" || category === "creature" ? "item:" + source : "feature:" + source),
     // A hit of a beast looks as it does in its own card.
     ...(art?.startsWith("mob:") ? ["beastact:" + source, "beastact:" + source!.replace(/s$/, "")] : []),
+    ...(act ? ["item:" + act, "beastact:" + act, "beastact:" + act.replace(/s$/, "")] : []),
     art, art && "feature:" + art, art && "condition:" + source, art && "spell:" + source,
     icon?.damage && "damage:" + icon.damage,
     // An entry without a drawing of its own is known by what it does.

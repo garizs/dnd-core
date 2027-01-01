@@ -12,6 +12,7 @@ export interface Debit extends Price {
     discard?: boolean;
 }
 export interface Plan {
+    time?: "action" | "bonus" | "reaction";
     extra?: Plan;
     adds?: readonly Step[];
     shot?: Shot;

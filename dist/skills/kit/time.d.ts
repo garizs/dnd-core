@@ -17,7 +17,7 @@ export type How = Thing<"how"> | {
 export declare const asSpell: Thing<"how">;
 /** Дольше хода: long(minutes(10)). */ export declare const long: (lasts: Lasts) => How;
 /** Порядок моментов одного удара и одного заклинания задан здесь, а не в умениях. */
-export declare const moments: readonly ["initiative", "roundStart", "turnStart", "declare", "attackNext", "cast", "targeted", "attack", "attackRolled", "hit", "miss", "damageRolled", "hurt", "dropped", "died", "struck", "undone", "acted", "spent", "hurtBy", "check", "checkRolled", "save", "saveRolled", "saveFailed", "saveMade", "casted", "used", "beforeHeal", "healRolled", "healed", "stabilized", "worn", "drunk", "wind", "disturbed", "quiet", "beforeDanger", "destroyed", "reachedThrough", "triggered", "affected", "overlaps", "moved", "entered", "left", "leavesReach", "near", "fell", "touched", "applied", "ended", "instantDeath", "ending", "applying", "checkFailed", "released", "doused", "contact", "shifted", "summoned", "leavesRadius", "landed", "moveStart", "moveEnd", "entersReach", "turnEnd", "shortRest", "longRest", "dawn", "night", "time"];
+export declare const moments: readonly ["initiative", "roundStart", "turnStart", "declare", "attackNext", "cast", "targeted", "attack", "attackRolled", "hit", "miss", "damageRolled", "hurt", "taken", "dropped", "died", "struck", "undone", "acted", "spent", "hurtBy", "check", "checkRolled", "save", "saveRolled", "saveFailed", "saveMade", "casted", "used", "beforeHeal", "healRolled", "healed", "stabilized", "worn", "drunk", "wind", "disturbed", "quiet", "beforeDanger", "destroyed", "reachedThrough", "triggered", "affected", "overlaps", "moved", "entered", "left", "leavesReach", "near", "fell", "touched", "applied", "ended", "instantDeath", "ending", "applying", "checkFailed", "released", "doused", "contact", "shifted", "summoned", "leavesRadius", "landed", "moveStart", "moveEnd", "entersReach", "turnEnd", "shortRest", "longRest", "dawn", "night", "time"];
 export type Moment = typeof moments[number];
 export interface Event {
     readonly kind: "event";
@@ -53,6 +53,7 @@ export declare const on: {
     readonly miss: (by: Who, to: Who, ...conds: Cond[]) => Event;
     /** Кости урона выпали, хиты ещё не сняты: здесь прибавляют и убавляют. */ readonly damage: (by: Who, to: Who, ...conds: Cond[]) => Event;
     /** Источник и пострадавший после снятия хитов. */ readonly hurtBy: (by: Who, to: Who, ...conds: Cond[]) => Event;
+    /** Подвергся урону: хиты уже сняты, а защита от самого вида урона не мешает. */ readonly taken: (by: Who, to: Who, ...conds: Cond[]) => Event;
     readonly spent: (who: Who, pool: Pool, ...conds: Cond[]) => Event;
     readonly hurt: (who: Who, ...conds: Cond[]) => Event;
     /** Хиты упали до нуля, но существо ещё не упало. by — кто довёл. */ readonly dropped: (who: Who, by?: Who, ...conds: Cond[]) => Event;

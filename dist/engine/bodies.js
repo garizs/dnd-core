@@ -1,13 +1,14 @@
-import { stats, abilities } from "../skills/kit/index.js";
+import { auto, stats, abilities, sizes, roles } from "../skills/kit/index.js";
 import { ref } from "./book.js";
 import { clone } from "./changes.js";
 import { fire, via } from "./events.js";
 import { role, selected } from "./frame.js";
 import { numeric } from "./value.js";
-import { attach, bind, forgetActor, isImmune, remove } from "./life.js";
+import { attach, bind, comeBack, forgetActor, isImmune, remove } from "./life.js";
+import { spread } from "./motion.js";
 import { body, monster } from "./library.js";
 import { amount, sizeIndex } from "./numbers.js";
-import { banned, mods, pointDistance, together, tuning, widthOf } from "./sources.js";
+import { banned, mods, pointDistance, sizeOf, together, tuning, wide, widthOf } from "./sources.js";
 import { pointFor, range } from "./targets.js";
 import { actor } from "./world.js";
 import { requireThat, Run } from "./runtime.js";
@@ -92,7 +93,7 @@ export function transform(f, d) {
     requireThat(def || t, "Облик не найден");
     if (prior)
         remove(r, prior);
-    const before = snapshot(who);
+    const before = snapshot(who), was = wide(r, who);
     // Видимость другого существа не даёт его параметры. Целиком тело заменяют
     // превращение и формы с явно перенесёнными характеристиками.
     const borrowed = t && (!option || option.whole || option.keeps?.length) ? t : undefined;
@@ -138,9 +139,14 @@ export function transform(f, d) {
         into: t?.species ?? ref(def) };
     replace(who, after);
     if (!attach(f, a))
-        replace(who, before);
+        return replace(who, before);
+    // Крупному телу нужно своё место (PHB 191). Выбранный облик в тесноте не принимают, а случившийся сам собой сдвигает на ближайшее свободное.
+    if (r.has(target) && !spread(r, who, was)) {
+        requireThat(f.part?.how === auto, "Облику не хватает места", "blocked");
+        comeBack(r, who);
+    }
     // Сниженный максимум (истощение, вытянутая жизнь) остаётся на существе и в новом теле.
-    else if (!who.unknown && !who.noHp && who.scores.con !== undefined)
+    if (!who.unknown && !who.noHp && who.scores.con !== undefined)
         who.hp = Math.min(who.hp, numeric(r, stats.maxHp, target));
 }
 function created(f, what, id, position) {
@@ -171,12 +177,49 @@ function created(f, what, id, position) {
 /** Входит ли в чужое место своим умением: рой и стихия в нём и остаются, полурослик и призрак только проходят (SRD 5.1, с. 5, 305–307, 308, 337, 389). */
 export const entering = (r, id, other, passing = false) => mods(r, id, ["ignore", "ghost"], undefined, other).some(({ mod }) => mod.m === "ghost" ? passing : mod.what === "creatures" || passing && mod.what === "passing");
 export function freeSpot(r, p, u, passing = false) {
-    for (let x = 0; x < widthOf(u.size); x++)
-        for (let y = 0; y < widthOf(u.size); y++) {
+    const w = wide(r, u);
+    for (let x = 0; x < w; x++)
+        for (let y = 0; y < w; y++) {
             const cell = { ...p, x: p.x + x, y: p.y + y };
             if (!r.map.walkable(cell, u.id) || r.actors().some(v => !v.object && v.id !== u.id && together(r, u.id, v.id) && !!r.map.offstage?.(v.id) === !!r.map.offstage?.(u.id) &&
                 pointDistance(r, v, cell) < 5 && !(!v.dead && entering(r, u.id, v.id, passing)) && !(passing && (v.dead || v.side === u.side ||
-                Math.abs(sizeIndex(v.size) - sizeIndex(u.size)) >= 2))))
+                Math.abs(sizeIndex(sizeOf(r, v)) - sizeIndex(sizeOf(r, u))) >= 2))))
+                return false;
+        }
+    return true;
+}
+/** Какого размера тела встают на названное место: призванный или сам переносящийся. Выбор существа ещё впереди — размеров несколько. */
+export function landing(f, steps = f.part?.do) {
+    const { r } = f, size = (x) => r.book.creatures.get(ref(x))?.size ?? r.book.of("being", ref(x))?.size?.id ?? "medium";
+    return (steps ?? []).flatMap((d) => {
+        switch (d.do) {
+            case "summon": {
+                if (d.fromTarget || d.instead)
+                    return [];
+                if (d.size && d.size !== "smaller")
+                    return [widthOf(d.size.id)];
+                const { what } = d, one = what.kind === "choice" && selected(f, what);
+                const sizes = what.kind === "fromBook" ? forms(f, what).map(t => t.size) : (what.kind !== "choice" ? [what] : one ? [one] : what.from).map(size);
+                return [...new Set(sizes.map(widthOf))];
+            }
+            case "move": {
+                const id = ["teleport", "slide"].includes(d.how) && !d.near ? d.to ? role(f, d.to) : f.target : "";
+                return r.has(id) ? [wide(r, r.actor(id))] : [];
+            }
+            case "when":
+            case "try": return landing(f, [...d.then, ...d.otherwise ?? []]);
+            case "pick": return d.from.flatMap(x => landing(f, x.do));
+            default: return [];
+        }
+    });
+}
+/** Помещается ли тело такой стороны, начиная с этой клетки. Тот, кто переносится сам, себе не мешает. */
+export function roomAt(f, p, width) {
+    const { r, by } = f, moved = new Set(f.part?.do?.flatMap(d => d.do === "move" ? [d.to ? role(f, d.to) : f.target] : []));
+    for (let x = 0; x < width; x++)
+        for (let y = 0; y < width; y++) {
+            const cell = { ...p, x: p.x + x, y: p.y + y };
+            if (!r.map.walkable(cell, by) || r.actors().some(a => !a.object && !moved.has(a.id) && together(r, by, a.id) && pointDistance(r, a, cell) < 5))
                 return false;
         }
     return true;
@@ -193,6 +236,9 @@ export function summon(f, d) {
     const quarry = anchor ? f.target : d.quarry && role(f, d.quarry);
     // PHB 264. Стая зовётся одним видом, выбирают его один раз.
     const group = d.what.kind === "fromBook" ? selectForm(f, forms(f, d.what), d.what.by === "gm") : undefined;
+    const shrunk = d.size === "smaller" ? Object.values(sizes).find(s => s.step === Math.max(0, sizeIndex(sizeOf(r, owner)) - 1)).id : d.size?.id;
+    if (d.instead)
+        owner.plane = "aside";
     let first;
     const joins = [], rolls = d.turn === "own" && !beforeInitiative(r) && f.part?.how.kind !== "long";
     for (let i = 0; i < count; i++) {
@@ -204,19 +250,25 @@ export function summon(f, d) {
         requireThat(id && !r.has(id) && !(id in Object.prototype), "Номер занят");
         const base = anchor ?? (f.part?.at?.a === "area" && f.aim.point ? f.aim.point : d.near ? r.actor(role(f, d.near)).position : owner.position);
         const at = f.part?.at;
-        const radius = anchor ? 5 : d.range !== undefined ? range(f, d.range) : at?.a === "point" ? range(f, at.range) : 5;
+        let radius = anchor ? 5 : d.range !== undefined ? range(f, d.range) : at?.a === "point" ? range(f, at.range) : 5;
         if (count === 1)
             requireThat(!f.aim.cells?.length, "Достаточно одной точки");
+        const size = shrunk ?? t?.size ?? being?.size?.id ?? "medium";
+        // Дальность в книге не названа: встаёт рядом, а если вокруг тесно, на ближайшем свободном месте. Иначе на вопрос «куда» нет ответа.
+        if (!anchor && d.range === undefined && at?.a !== "point")
+            while (radius < 60 && !nearest(r, base, size, base, radius))
+                radius += 5;
         // Место называют первому, остальные встают вокруг него сами.
-        const beside = i && !anchor && !f.aim.cells?.[i] && first ? nearest(r, first, d.size?.id ?? t?.size ?? being?.size?.id ?? "medium", base, radius) : undefined;
+        const own = d.instead ? inside(r, owner, size) : undefined;
+        const beside = own ?? (i && !anchor && !f.aim.cells?.[i] && first ? nearest(r, first, size, base, radius) : undefined);
         // Оживший предмет или труп встаёт на своём же месте, а сам уходит с поля, пока чары держатся.
         const was = d.fromTarget && r.has(f.target) && (r.actor(f.target).object || r.actor(f.target).dead) ? r.actor(f.target) : undefined;
         if (was)
             was.plane = "aside";
         // PHB 286. Бесплотный двойник появляется там же, где стоит хозяин.
         const same = d.range === 0 && !!d.near && being?.bodiless;
-        const p = was ? { ...was.position } : same ? { ...base } : beside ?? (anchor || d.under === "gm" ? pointFor(f, base, radius, true, false, r.point("gm", "Место призыва", base, radius)) :
-            pointFor(f, base, radius, true, at?.a === "point" && at.sees, i ? f.aim.cells?.[i] : f.aim.point));
+        const p = was ? { ...was.position } : same ? { ...base } : beside ?? (anchor || d.under === "gm" ? pointFor(f, base, radius, true, false, r.point("gm", "Место призыва", base, radius, widthOf(size))) :
+            pointFor(f, base, radius, true, at?.a === "point" && at.sees, (i ? f.aim.cells?.[i] : f.aim.point) ?? r.point(by, f.part?.name ?? "Место", base, radius, widthOf(size))));
         first ??= p;
         const blank = "id" in chosen && "custom" in chosen && chosen.custom ? chosen : undefined;
         const template = being ?? t?.card?.creature ?? blank;
@@ -226,16 +278,18 @@ export function summon(f, d) {
         const u = t ? monster(t, id, owner.side, p) : being ? created(f, being, id, p) :
             actor(id, { name: template.name, side: owner.side, position: p, type: "", noHp: true, external: true,
                 hp: 0, maxHp: 0, scores: {}, speed: {}, level: 0, secretType: true });
-        u.summonedBy = by;
+        // Половина разделившегося сама по себе: хозяина у неё нет и срока тоже.
+        if (!d.instead)
+            u.summonedBy = by;
         if (!anchor && d.under === "me")
             u.controller = by;
-        if (d.size)
-            u.size = d.size.id;
+        if (shrunk)
+            u.size = shrunk;
         // PHB 240. Дух в облике зверя сам уже не зверь.
         const nature = d.asType && (d.asType.kind === "choice" ? selected(f, d.asType) : d.asType);
         if (nature)
             u.type = nature.id;
-        requireThat(u.object || same || freeSpot(r, p, u), "Существу не хватает места");
+        requireThat(u.object || same || freeSpot(r, p, u), "Существу не хватает места", "blocked");
         if (anchor || d.hostile)
             u.side = "hostile:" + by;
         u.initiative = owner.initiative;
@@ -247,6 +301,12 @@ export function summon(f, d) {
         // Прибавка бывает к его собственным хитам, поэтому он уже должен стоять на поле.
         if (d.hp !== undefined)
             u.maxHp = u.hp = amount(f, d.hp);
+        if (d.instead) {
+            if (rolls)
+                joins.push(id);
+            r.notices.push({ kind: "summon", actor: by, to: id, name: u.name });
+            continue;
+        }
         const a = { ...bind(f, template, id, d.lasts, d), kind: "being", ...(quarry && { quarry }), ...(was && { was: was.id }), idle: anchor ? undefined : d.idle, order: d.turn, under: anchor ? "gm" : d.under };
         if (rolls)
             joins.push(id);
@@ -273,6 +333,15 @@ export function summon(f, d) {
     }
     else
         joinInitiative(r, joins);
+}
+/** Свободная клетка на месте самого хозяина: он распался и место уступил. */
+function inside(r, owner, size) {
+    const probe = actor("", { size }), w = wide(r, owner);
+    for (let i = 0; i < w * w; i++) {
+        const p = { ...owner.position, x: owner.position.x + i % w, y: owner.position.y + Math.floor(i / w) };
+        if (freeSpot(r, p, probe))
+            return p;
+    }
 }
 /** Ближайшая к первому свободная клетка в той же дальности. */
 function nearest(r, first, size, from, radius) {
@@ -302,7 +371,8 @@ export function controllerOf(world, id) {
 }
 export function order(f, d) {
     const { r } = f;
-    const id = f.summoned ?? (f.target === f.by ? f.live?.summoned : undefined) ?? f.target;
+    // Приказ без названной цели отдают своему призванному.
+    const id = f.summoned ?? (f.target === f.by ? role(f, roles.summoned) || undefined : undefined) ?? f.target;
     const u = r.actor(id);
     // У превращённого и очарованного цель приказа — носитель.
     // Источник может давать указания, но это не передаёт ему лист навсегда.

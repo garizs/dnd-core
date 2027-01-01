@@ -3,7 +3,6 @@ import { numeral, slotKey, slotSource } from "@garizs/dnd-core/slots";
 import { Art } from "../Art.js";
 import { Button } from "../Button.js";
 import { SlotPrice } from "../Cost.js";
-import { Die } from "../Dice.js";
 import { EconomyMark } from "../Economy.js";
 import { EffectsPreview } from "../EffectsPreview.js";
 import { useLabels } from "../labels.js";
@@ -59,8 +58,6 @@ export interface HeroPanelProps extends PanelBase {
   slots?: readonly SlotView[];
   pools?: readonly { id: string; name: string; stock: Stock; shape?: "dot" | "drop" }[];
   death?: DeathView;
-  /** Only while the table waits for the save: the game master throws it for the player. */
-  onDeathSave?(): void;
   /** The face of the save thrown on this turn. */
   deathRoll?: number;
   /** The same save with everything added to it. */
@@ -178,7 +175,7 @@ function Bank({ slot }: { slot: SlotView }) {
 }
 
 /** The player acts from a telephone. The game master sees what is left and steps in with two presses. */
-export function HeroPanel({ slots, pools, death, onDeathSave, deathRoll, deathTotal, status, offline, onTakeOver, onSkip, ...base }: HeroPanelProps) {
+export function HeroPanel({ slots, pools, death, deathRoll, deathTotal, status, offline, onTakeOver, onSkip, ...base }: HeroPanelProps) {
   const say = useTableLabels().turn, { unit, busy, blocked } = base, { concentration, fate } = unit;
   const word = status ?? (offline ? say.offline : undefined);
   const stocks = !death && !!(slots?.length || pools?.length);
@@ -191,8 +188,6 @@ export function HeroPanel({ slots, pools, death, onDeathSave, deathRoll, deathTo
     </span>
     {death && <DeathMarks death={death} fate={fate && fate !== "alive" ? fate : "down"}/>}
     {deathRoll !== undefined && <span className="tb-turn-roll" data-part="death-roll" role="status"><RolledDie face={{ d: 20, v: deathRoll }}/><RollSum face={deathRoll} total={deathTotal}/></span>}
-    {onDeathSave && <ToolButton className="tb-turn-word tb-turn-save" data-part="death-save" hint={say.deathSaveHint} label={say.deathSaveHint} blocked={blocked} disabled={busy} onClick={onDeathSave}>
-      <Die die={20} size={30} text=""/><span>{say.deathSave}</span></ToolButton>}
     {stocks && <div className="tb-turn-stocks" data-part="stocks" role="group" aria-label={say.stocks}>
       {slots?.map(slot => <Bank key={slotKey(slot)} slot={slot}/>)}
       {pools?.map(({ id, name, stock, shape }) => <span key={id} className="tb-bank" data-id={id} data-hint={name}><small aria-hidden="true">{name}</small><Pips stock={stock} label={name} shape={shape}/></span>)}

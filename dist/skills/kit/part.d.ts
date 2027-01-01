@@ -11,6 +11,7 @@ export interface Part {
     /** Карточка редактора ведёт к заклинанию вне боя. */ readonly outside?: true;
     readonly metamagic?: true;
     readonly name: string;
+    /** Рисунок, который мастер выбрал действию своего моба. */ readonly art?: string;
     readonly how: How;
     /** Радиус слышимости в футах. */ readonly audible?: Num;
     /** Момент, на который часть откликается. Несколько — любой из них. */ readonly on?: Event | readonly Event[];
@@ -382,8 +383,9 @@ export type Step = ({
     limit?: Num;
     fromTarget?: true;
     hostile?: true;
-    freeWhenMasterUnable?: true;
-    size?: Size;
+    freeWhenMasterUnable?: true; /** smaller: на размер меньше хозяина. */
+    size?: Size | "smaller"; /** Хозяин распадается: новые встают на его место, а он уходит. */
+    instead?: true;
     quarry?: Role;
     what: Being | Creature | Choice | FromBook;
     count?: Num;

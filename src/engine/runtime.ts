@@ -146,10 +146,25 @@ export class Run implements World {
       this.secretFrom = previous ? this.notices.length : undefined;
     }
   }
+  private traits = 0;
+  private inTrait = false;
+  /** Всё, что сказано за время срабатывания, помечено одним номером. Вопрос посреди него метку не снимает. */
+  trait(run: () => void) {
+    if (this.inTrait) return run();
+    const from = this.notices.length, trait = ++this.traits;
+    this.inTrait = true;
+    try { run(); }
+    finally {
+      this.inTrait = false;
+      for (const n of this.notices.slice(from)) n.trait = trait;
+    }
+  }
   /** Удаление фигур редактором не открывает вопросов боя. */
   editing = false;
   readonly used = new Set<string>();
   readonly guard = new Set<unknown>();
+  /** Мастер закончил бой: последствия конца хода случаются, а отвечать на него уже незачем. */
+  closing = false;
   /** Поправки, выданные только на время вложенного действия (приём даёт ответному удару кость). */
   readonly borrowed: { who: Id; at: readonly Id[]; f: import("./frame.js").Frame; mods: readonly import("../skills/kit/index.js").Mod[] }[] = [];
   lend<T>(row: Run["borrowed"][number], action: () => T): T {
@@ -264,7 +279,7 @@ export class Run implements World {
   die(who: Id, sides: number, purpose: DieUse, title: string): number {
     return this.toss(who, 1, sides, purpose, title).total;
   }
-  choose(who: Id, title: string, options: Alternative[], opts: Pick<Question,"attacker"|"strike"> & { knockout?: Id; kind?: "target" | "choose" | "reaction"; min?: number; max?: number; repeat?: boolean; source?: Ref } = {}): string[] {
+  choose(who: Id, title: string, options: Alternative[], opts: Pick<Question,"attacker"|"strike"> & { knockout?: Id; target?: Id; kind?: "target" | "choose" | "reaction"; min?: number; max?: number; repeat?: boolean; source?: Ref } = {}): string[] {
     const min = opts.min ?? 1, max = Math.min(opts.max ?? 1, opts.repeat ? Infinity : options.length);
     requireThat(min >= 0 && max >= min && max <= 1000, "Нет доступного выбора");
     if (!max) return [];
@@ -272,8 +287,8 @@ export class Run implements World {
     const value = this.ask({ who, title, options, ...opts, kind: opts.kind ?? "choose", min, max });
     return typeof value === "string" ? [value] : [...value as readonly string[]];
   }
-  point(who: Id, title: string, from: Point, range?: number): Point {
-    const point = this.ask({ kind: "point", title, who, from, ...(range === undefined ? {} : { range }) }) as Point;
+  point(who: Id, title: string, from: Point, range?: number, width = 1): Point {
+    const point = this.ask({ kind: "point", title, who, from, ...(range === undefined ? {} : { range }), ...(width > 1 && { width }) }) as Point;
     requireThat(range === undefined || this.map.distance(from, point) <= range, "Слишком далеко");
     return point;
   }

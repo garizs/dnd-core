@@ -196,7 +196,6 @@ export const usingFocus = (what) => ({ if: "usingFocus", what });
 export const skillTraining = (who, what, how) => ({ if: "skillTraining", who, what, how });
 export const nearGround = (who, is, feet, of) => ({ if: "nearGround", who, is, feet, ...(of ? { of } : {}) });
 export const againstWind = (who) => ({ if: "againstWind", who });
-export const fits = (who, size) => ({ if: "fits", who, size });
 export const isArmor = (who) => ({ if: "isArmor", who });
 export const rockLike = { if: "rockLike" };
 export const anchored = (who) => ({ if: "anchored", who });
